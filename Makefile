@@ -3,8 +3,9 @@ CFLAGS := -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude
 BUILD_DIR := build
 SRC_DIR := src
 TEST_DIR := tests
-SRC_FILES := $(wildcard $(SRC_DIR)/*.c)
+SRC_FILES := $(wildcard $(SRC_DIR)/*.c) $(wildcard $(SRC_DIR)/*/*.c)
 TEST_FILES := $(wildcard $(TEST_DIR)/*_test.c)
+HEADER_FILES := $(wildcard include/*.h) $(wildcard include/*/*.h)
 
 .PHONY: all clean tests format
 
@@ -23,7 +24,7 @@ clean:
 	rm -rf $(BUILD_DIR)
 
 format:
-	clang-format -i $(SRC_FILES) include/*.h $(TEST_FILES)
+	clang-format -i $(SRC_FILES) $(HEADER_FILES) $(TEST_FILES)
 
 tests: $(BUILD_DIR)/tests
 	$(BUILD_DIR)/tests

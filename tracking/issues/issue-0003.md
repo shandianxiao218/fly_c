@@ -1,5 +1,5 @@
 Title: 基础工具与时间模块
-Status: New
+Status: Done
 Owner: codex
 Labels: utils
 Priority: P1
@@ -24,3 +24,6 @@ DependsOn: issue-0002
 - mkdir -p build && gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude src/*.c -o build/flyc
 - gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -I Cutest tests/*_test.c src/log.c Cutest/CuTest.c -o build/tests && build/tests
 - 时间转换功能附加对照结果给 issue 备注
+
+## Notes
+- 2025-09-16: 完成时间转换与配置模块，验证 UTC<->GPST (18s)、UTC<->BDT (4s) 以及 2016-12-31 闰秒场景。

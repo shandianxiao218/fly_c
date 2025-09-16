@@ -4,6 +4,9 @@
 #include "CuTest.h"
 #include "log.h"
 
+extern CuSuite* UtilsConfigGetSuite(void);
+extern CuSuite* UtilsTimeGetSuite(void);
+
 static size_t read_stream_content(FILE* stream, char* buffer, size_t size)
 {
     if (stream == NULL || buffer == NULL || size == 0)
@@ -71,6 +74,8 @@ int main(void)
     CuSuite* suite = CuSuiteNew();
 
     CuSuiteAddSuite(suite, LogModuleGetSuite());
+    CuSuiteAddSuite(suite, UtilsConfigGetSuite());
+    CuSuiteAddSuite(suite, UtilsTimeGetSuite());
 
     CuSuiteRun(suite);
     CuSuiteSummary(suite, output);
