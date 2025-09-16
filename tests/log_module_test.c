@@ -6,6 +6,7 @@
 
 extern CuSuite* UtilsConfigGetSuite(void);
 extern CuSuite* UtilsTimeGetSuite(void);
+extern CuSuite* UtilsMathGetSuite(void);
 
 static size_t read_stream_content(FILE* stream, char* buffer, size_t size)
 {
@@ -76,6 +77,7 @@ int main(void)
     CuSuiteAddSuite(suite, LogModuleGetSuite());
     CuSuiteAddSuite(suite, UtilsConfigGetSuite());
     CuSuiteAddSuite(suite, UtilsTimeGetSuite());
+    CuSuiteAddSuite(suite, UtilsMathGetSuite());
 
     CuSuiteRun(suite);
     CuSuiteSummary(suite, output);
