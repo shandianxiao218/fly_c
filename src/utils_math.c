@@ -104,22 +104,22 @@ double utils_math_vec3_norm2(const utils_math_vec3_t* a)
 
 double utils_math_vec3_norm(const utils_math_vec3_t* a) { return sqrt(utils_math_vec3_norm2(a)); }
 
-int utils_math_vec3_normalize(const utils_math_vec3_t* a, utils_math_vec3_t* result)
+utils_error_t utils_math_vec3_normalize(const utils_math_vec3_t* a, utils_math_vec3_t* result)
 {
     if (a == NULL || result == NULL)
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
     double norm = utils_math_vec3_norm(a);
     if (norm < k_normalize_epsilon)
     {
-        return -1;
+        return UTILS_ERROR_DEGENERATE_INPUT;
     }
     double inv = 1.0 / norm;
     result->x = a->x * inv;
     result->y = a->y * inv;
     result->z = a->z * inv;
-    return 0;
+    return UTILS_ERROR_OK;
 }
 
 double utils_math_vec3_distance(const utils_math_vec3_t* a, const utils_math_vec3_t* b)
@@ -208,21 +208,21 @@ double utils_math_mat3_determinant(const utils_math_mat3_t* mat)
     return det;
 }
 
-int utils_math_lla_to_ecef(const utils_math_lla_t* lla, utils_math_vec3_t* ecef)
+utils_error_t utils_math_lla_to_ecef(const utils_math_lla_t* lla, utils_math_vec3_t* ecef)
 {
     if (lla == NULL || ecef == NULL)
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
     if (!utils_math_is_valid_number(lla->latitude_rad) ||
         !utils_math_is_valid_number(lla->longitude_rad) ||
         !utils_math_is_valid_number(lla->height_m))
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
     if (lla->latitude_rad < -k_pi / 2.0 - 1e-9 || lla->latitude_rad > k_pi / 2.0 + 1e-9)
     {
-        return -1;
+        return UTILS_ERROR_OUT_OF_RANGE;
     }
 
     double sin_lat = sin(lla->latitude_rad);
@@ -235,19 +235,19 @@ int utils_math_lla_to_ecef(const utils_math_lla_t* lla, utils_math_vec3_t* ecef)
     ecef->x = cos_lat_times * cos_lon;
     ecef->y = cos_lat_times * sin_lon;
     ecef->z = (N * (1.0 - k_wgs84_e2) + lla->height_m) * sin_lat;
-    return 0;
+    return UTILS_ERROR_OK;
 }
 
-int utils_math_ecef_to_lla(const utils_math_vec3_t* ecef, utils_math_lla_t* lla)
+utils_error_t utils_math_ecef_to_lla(const utils_math_vec3_t* ecef, utils_math_lla_t* lla)
 {
     if (ecef == NULL || lla == NULL)
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
     if (!utils_math_is_valid_number(ecef->x) || !utils_math_is_valid_number(ecef->y) ||
         !utils_math_is_valid_number(ecef->z))
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
     double x = ecef->x;
@@ -258,6 +258,7 @@ int utils_math_ecef_to_lla(const utils_math_vec3_t* ecef, utils_math_lla_t* lla)
 
     double lat = 0.0;
     double height = 0.0;
+    utils_error_t status = UTILS_ERROR_OK;
 
     if (p < k_normalize_epsilon)
     {
@@ -272,6 +273,7 @@ int utils_math_ecef_to_lla(const utils_math_vec3_t* ecef, utils_math_lla_t* lla)
         lat = atan2(z + k_wgs84_ep2 * k_wgs84_b * sin_theta * sin_theta * sin_theta,
                     p - k_wgs84_e2 * k_wgs84_a * cos_theta * cos_theta * cos_theta);
 
+        int converged = 0;
         for (int i = 0; i < k_max_iteration; ++i)
         {
             double sin_lat = sin(lat);
@@ -281,32 +283,37 @@ int utils_math_ecef_to_lla(const utils_math_vec3_t* ecef, utils_math_lla_t* lla)
             if (fabs(new_lat - lat) < k_iteration_epsilon)
             {
                 lat = new_lat;
+                converged = 1;
                 break;
             }
             lat = new_lat;
+        }
+        if (!converged)
+        {
+            status = UTILS_ERROR_NOT_CONVERGED;
         }
     }
 
     lla->latitude_rad = lat;
     lla->longitude_rad = lon;
     lla->height_m = height;
-    return 0;
+    return status;
 }
 
-int utils_math_ecef_to_enu_rotation(const utils_math_lla_t* ref, utils_math_mat3_t* rot)
+utils_error_t utils_math_ecef_to_enu_rotation(const utils_math_lla_t* ref, utils_math_mat3_t* rot)
 {
     if (ref == NULL || rot == NULL)
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
     if (!utils_math_is_valid_number(ref->latitude_rad) ||
         !utils_math_is_valid_number(ref->longitude_rad))
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
     if (ref->latitude_rad < -k_pi / 2.0 - 1e-9 || ref->latitude_rad > k_pi / 2.0 + 1e-9)
     {
-        return -1;
+        return UTILS_ERROR_OUT_OF_RANGE;
     }
 
     double sin_lat = sin(ref->latitude_rad);
@@ -326,5 +333,5 @@ int utils_math_ecef_to_enu_rotation(const utils_math_lla_t* ref, utils_math_mat3
     rot->m[2][1] = cos_lat * sin_lon;
     rot->m[2][2] = sin_lat;
 
-    return 0;
+    return UTILS_ERROR_OK;
 }

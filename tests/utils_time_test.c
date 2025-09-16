@@ -21,13 +21,13 @@ static void TestTime_UtcToGpstBasic(CuTest* tc)
     utils_time_point_t utc = utils_time_make_point(2023, 1, 1, 0, 0, 0.0);
     utils_time_point_t gpst;
     CuAssertIntEquals(
-        tc, 0,
+        tc, UTILS_ERROR_OK,
         utils_time_convert(&utc, UTILS_TIME_SYSTEM_UTC, UTILS_TIME_SYSTEM_GPST, NULL, &gpst));
     CuAssertIntEquals(tc, 2023, gpst.year);
     CuAssertIntEquals(tc, 1, gpst.month);
     CuAssertIntEquals(tc, 1, gpst.day);
-    CuAssertIntEquals(tc, 0, gpst.hour);
-    CuAssertIntEquals(tc, 0, gpst.minute);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, gpst.hour);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, gpst.minute);
     CuAssertDblEquals(tc, 18.0, gpst.second, 1e-9);
 }
 
@@ -36,13 +36,13 @@ static void TestTime_GpstToUtcRoundtrip(CuTest* tc)
     utils_time_point_t gpst = utils_time_make_point(2023, 1, 1, 0, 0, 18.0);
     utils_time_point_t utc;
     CuAssertIntEquals(
-        tc, 0,
+        tc, UTILS_ERROR_OK,
         utils_time_convert(&gpst, UTILS_TIME_SYSTEM_GPST, UTILS_TIME_SYSTEM_UTC, NULL, &utc));
     CuAssertIntEquals(tc, 2023, utc.year);
     CuAssertIntEquals(tc, 1, utc.month);
     CuAssertIntEquals(tc, 1, utc.day);
-    CuAssertIntEquals(tc, 0, utc.hour);
-    CuAssertIntEquals(tc, 0, utc.minute);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utc.hour);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utc.minute);
     CuAssertDblEquals(tc, 0.0, utc.second, 1e-9);
 }
 
@@ -51,12 +51,13 @@ static void TestTime_UtcToBdt(CuTest* tc)
     utils_time_point_t utc = utils_time_make_point(2023, 1, 1, 0, 0, 0.0);
     utils_time_point_t bdt;
     CuAssertIntEquals(
-        tc, 0, utils_time_convert(&utc, UTILS_TIME_SYSTEM_UTC, UTILS_TIME_SYSTEM_BDT, NULL, &bdt));
+        tc, UTILS_ERROR_OK,
+        utils_time_convert(&utc, UTILS_TIME_SYSTEM_UTC, UTILS_TIME_SYSTEM_BDT, NULL, &bdt));
     CuAssertIntEquals(tc, 2023, bdt.year);
     CuAssertIntEquals(tc, 1, bdt.month);
     CuAssertIntEquals(tc, 1, bdt.day);
-    CuAssertIntEquals(tc, 0, bdt.hour);
-    CuAssertIntEquals(tc, 0, bdt.minute);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, bdt.hour);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, bdt.minute);
     CuAssertDblEquals(tc, 4.0, bdt.second, 1e-9);
 }
 
@@ -65,12 +66,13 @@ static void TestTime_BdtToUtc(CuTest* tc)
     utils_time_point_t bdt = utils_time_make_point(2023, 1, 1, 0, 0, 4.0);
     utils_time_point_t utc;
     CuAssertIntEquals(
-        tc, 0, utils_time_convert(&bdt, UTILS_TIME_SYSTEM_BDT, UTILS_TIME_SYSTEM_UTC, NULL, &utc));
+        tc, UTILS_ERROR_OK,
+        utils_time_convert(&bdt, UTILS_TIME_SYSTEM_BDT, UTILS_TIME_SYSTEM_UTC, NULL, &utc));
     CuAssertIntEquals(tc, 2023, utc.year);
     CuAssertIntEquals(tc, 1, utc.month);
     CuAssertIntEquals(tc, 1, utc.day);
-    CuAssertIntEquals(tc, 0, utc.hour);
-    CuAssertIntEquals(tc, 0, utc.minute);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utc.hour);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utc.minute);
     CuAssertDblEquals(tc, 0.0, utc.second, 1e-9);
 }
 
@@ -79,13 +81,13 @@ static void TestTime_LeapSecondForward(CuTest* tc)
     utils_time_point_t utc = utils_time_make_point(2016, 12, 31, 23, 59, 59.0);
     utils_time_point_t gpst;
     CuAssertIntEquals(
-        tc, 0,
+        tc, UTILS_ERROR_OK,
         utils_time_convert(&utc, UTILS_TIME_SYSTEM_UTC, UTILS_TIME_SYSTEM_GPST, NULL, &gpst));
     CuAssertIntEquals(tc, 2017, gpst.year);
     CuAssertIntEquals(tc, 1, gpst.month);
     CuAssertIntEquals(tc, 1, gpst.day);
-    CuAssertIntEquals(tc, 0, gpst.hour);
-    CuAssertIntEquals(tc, 0, gpst.minute);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, gpst.hour);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, gpst.minute);
     CuAssertDblEquals(tc, 16.0, gpst.second, 1e-9);
 }
 
@@ -94,7 +96,7 @@ static void TestTime_LeapSecondReverse(CuTest* tc)
     utils_time_point_t gpst = utils_time_make_point(2017, 1, 1, 0, 0, 17.0);
     utils_time_point_t utc;
     CuAssertIntEquals(
-        tc, 0,
+        tc, UTILS_ERROR_OK,
         utils_time_convert(&gpst, UTILS_TIME_SYSTEM_GPST, UTILS_TIME_SYSTEM_UTC, NULL, &utc));
     CuAssertIntEquals(tc, 2016, utc.year);
     CuAssertIntEquals(tc, 12, utc.month);
@@ -113,7 +115,7 @@ static void TestTime_ContextOverride(CuTest* tc)
     utils_time_point_t utc = utils_time_make_point(2025, 1, 1, 0, 0, 0.0);
     utils_time_point_t gpst;
     CuAssertIntEquals(
-        tc, 0,
+        tc, UTILS_ERROR_OK,
         utils_time_convert(&utc, UTILS_TIME_SYSTEM_UTC, UTILS_TIME_SYSTEM_GPST, &ctx, &gpst));
     CuAssertDblEquals(tc, 20.0, gpst.second, 1e-9);
 }

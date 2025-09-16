@@ -1,6 +1,7 @@
 #ifndef UTILS_MATH_H
 #define UTILS_MATH_H
 
+#include "utils_error.h"
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -120,9 +121,9 @@ extern "C"
      * @brief 将向量单位化。
      * @param a 输入向量。
      * @param result 输出单位向量。
-     * @return 0 表示成功，非0 表示输入接近零向量。
+     * @return UTILS_ERROR_OK 表示成功，其他错误代码见 utils_error_t。
      */
-    int utils_math_vec3_normalize(const utils_math_vec3_t* a, utils_math_vec3_t* result);
+    utils_error_t utils_math_vec3_normalize(const utils_math_vec3_t* a, utils_math_vec3_t* result);
 
     /**
      * @brief 计算两向量之间欧氏距离。
@@ -174,25 +175,26 @@ extern "C"
      * @brief 将大地坐标转换为ECEF坐标。
      * @param lla 输入大地坐标。
      * @param ecef 输出ECEF向量。
-     * @return 0 表示成功，非0 表示参数非法。
+     * @return UTILS_ERROR_OK 表示成功，其他错误代码见 utils_error_t。
      */
-    int utils_math_lla_to_ecef(const utils_math_lla_t* lla, utils_math_vec3_t* ecef);
+    utils_error_t utils_math_lla_to_ecef(const utils_math_lla_t* lla, utils_math_vec3_t* ecef);
 
     /**
      * @brief 将ECEF坐标转换为大地坐标。
      * @param ecef 输入ECEF向量。
      * @param lla 输出大地坐标。
-     * @return 0 表示成功，非0 表示参数非法或迭代未收敛。
+     * @return UTILS_ERROR_OK 表示成功，UTILS_ERROR_NOT_CONVERGED 表示未收敛，其余见 utils_error_t。
      */
-    int utils_math_ecef_to_lla(const utils_math_vec3_t* ecef, utils_math_lla_t* lla);
+    utils_error_t utils_math_ecef_to_lla(const utils_math_vec3_t* ecef, utils_math_lla_t* lla);
 
     /**
      * @brief 生成ECEF到ENU的旋转矩阵。
      * @param ref 大地坐标参考点。
      * @param rot 输出旋转矩阵。
-     * @return 0 表示成功，非0 表示输入非法。
+     * @return UTILS_ERROR_OK 表示成功，其他错误代码见 utils_error_t。
      */
-    int utils_math_ecef_to_enu_rotation(const utils_math_lla_t* ref, utils_math_mat3_t* rot);
+    utils_error_t utils_math_ecef_to_enu_rotation(const utils_math_lla_t* ref,
+                                                  utils_math_mat3_t* rot);
 
 #ifdef __cplusplus
 }

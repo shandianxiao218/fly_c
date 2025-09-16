@@ -231,12 +231,12 @@ static int utils_time_compare_points(const utils_time_point_t* left,
     return (delta > 0.0) ? 1 : -1;
 }
 
-static int utils_time_lookup_leap_seconds_table(const utils_time_point_t* utc_time,
-                                                int* leap_seconds)
+static utils_error_t utils_time_lookup_leap_seconds_table(const utils_time_point_t* utc_time,
+                                                          int* leap_seconds)
 {
     if (utc_time == NULL || leap_seconds == NULL)
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
     for (size_t i = k_leap_table_size; i > 0; --i)
@@ -245,12 +245,12 @@ static int utils_time_lookup_leap_seconds_table(const utils_time_point_t* utc_ti
         if (utils_time_compare_points(utc_time, &entry->utc_start) >= 0)
         {
             *leap_seconds = entry->leap_seconds;
-            return 0;
+            return UTILS_ERROR_OK;
         }
     }
 
     *leap_seconds = 0;
-    return 0;
+    return UTILS_ERROR_OK;
 }
 
 void utils_time_context_init(utils_time_context_t* ctx)
@@ -276,30 +276,31 @@ static const utils_time_context_t* utils_time_resolve_context(const utils_time_c
     return storage;
 }
 
-int utils_time_get_leap_seconds(const utils_time_point_t* utc_time, const utils_time_context_t* ctx,
-                                int* leap_seconds)
+utils_error_t utils_time_get_leap_seconds(const utils_time_point_t* utc_time,
+                                          const utils_time_context_t* ctx, int* leap_seconds)
 {
     if (utc_time == NULL || leap_seconds == NULL)
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
     if (!utils_time_point_is_valid(utc_time))
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
     if (ctx != NULL && ctx->override_leap_seconds >= 0)
     {
         *leap_seconds = ctx->override_leap_seconds;
-        return 0;
+        return UTILS_ERROR_OK;
     }
 
     return utils_time_lookup_leap_seconds_table(utc_time, leap_seconds);
 }
 
-static int utils_time_get_leap_seconds_by_seconds(double utc_seconds,
-                                                  const utils_time_context_t* ctx, int* leap)
+static utils_error_t utils_time_get_leap_seconds_by_seconds(double utc_seconds,
+                                                            const utils_time_context_t* ctx,
+                                                            int* leap)
 {
     utils_time_point_t candidate;
     utils_time_seconds_to_point(utc_seconds, &k_gps_epoch, &candidate);
@@ -346,7 +347,7 @@ static double utils_time_convert_to_gpst_seconds(const utils_time_point_t* src,
     if (system == UTILS_TIME_SYSTEM_UTC)
     {
         int leap = 0;
-        if (utils_time_get_leap_seconds(src, ctx, &leap) != 0)
+        if (utils_time_get_leap_seconds(src, ctx, &leap) != UTILS_ERROR_OK)
         {
             return NAN;
         }
@@ -369,7 +370,7 @@ static double utils_time_gpst_seconds_to_utc_seconds(double gpst_seconds,
     for (int i = 0; i < UTILS_TIME_MAX_ITERATIONS; ++i)
     {
         int leap = 0;
-        if (utils_time_get_leap_seconds_by_seconds(utc_seconds, ctx, &leap) != 0)
+        if (utils_time_get_leap_seconds_by_seconds(utc_seconds, ctx, &leap) != UTILS_ERROR_OK)
         {
             break;
         }
@@ -384,14 +385,20 @@ static double utils_time_gpst_seconds_to_utc_seconds(double gpst_seconds,
     return utc_seconds;
 }
 
-static int utils_time_convert_from_gpst_seconds(double gpst_seconds, utils_time_system_t system,
-                                                const utils_time_context_t* ctx,
-                                                utils_time_point_t* dst)
+static utils_error_t utils_time_convert_from_gpst_seconds(double gpst_seconds,
+                                                                 utils_time_system_t system,
+                                                                 const utils_time_context_t* ctx,
+                                                                 utils_time_point_t* dst)
 {
+    if (dst == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+
     if (system == UTILS_TIME_SYSTEM_GPST)
     {
         utils_time_seconds_to_point(gpst_seconds, &k_gps_epoch, dst);
-        return 0;
+        return UTILS_ERROR_OK;
     }
 
     if (system == UTILS_TIME_SYSTEM_UTC)
@@ -399,41 +406,41 @@ static int utils_time_convert_from_gpst_seconds(double gpst_seconds, utils_time_
         double utc_seconds = utils_time_gpst_seconds_to_utc_seconds(gpst_seconds, ctx);
         if (utils_time_apply_leap_second_format(utc_seconds, dst))
         {
-            return 0;
+            return UTILS_ERROR_OK;
         }
         utils_time_seconds_to_point(utc_seconds, &k_gps_epoch, dst);
-        return 0;
+        return UTILS_ERROR_OK;
     }
 
     if (system == UTILS_TIME_SYSTEM_BDT)
     {
         double diff = utils_time_get_gpst_minus_bdt(ctx);
         utils_time_seconds_to_point(gpst_seconds - diff, &k_gps_epoch, dst);
-        return 0;
+        return UTILS_ERROR_OK;
     }
 
-    return -1;
+    return UTILS_ERROR_INVALID_ARGUMENT;
 }
 
-int utils_time_convert(const utils_time_point_t* src, utils_time_system_t src_system,
-                       utils_time_system_t dst_system, const utils_time_context_t* ctx,
-                       utils_time_point_t* dst)
+utils_error_t utils_time_convert(const utils_time_point_t* src, utils_time_system_t src_system,
+                                 utils_time_system_t dst_system, const utils_time_context_t* ctx,
+                                 utils_time_point_t* dst)
 {
     if (src == NULL || dst == NULL)
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
     if (!utils_time_point_is_valid(src))
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
     *dst = *src;
 
     if (src_system == dst_system)
     {
-        return 0;
+        return UTILS_ERROR_OK;
     }
 
     utils_time_context_t local_context;
@@ -442,13 +449,15 @@ int utils_time_convert(const utils_time_point_t* src, utils_time_system_t src_sy
     double gpst_seconds = utils_time_convert_to_gpst_seconds(src, src_system, effective_ctx);
     if (isnan(gpst_seconds))
     {
-        return -1;
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
-    if (utils_time_convert_from_gpst_seconds(gpst_seconds, dst_system, effective_ctx, dst) != 0)
+    utils_error_t status =
+        utils_time_convert_from_gpst_seconds(gpst_seconds, dst_system, effective_ctx, dst);
+    if (status != UTILS_ERROR_OK)
     {
-        return -1;
+        return status;
     }
 
-    return 0;
+    return UTILS_ERROR_OK;
 }

@@ -1,6 +1,8 @@
 #ifndef UTILS_TIME_H
 #define UTILS_TIME_H
 
+#include "utils_error.h"
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -49,10 +51,10 @@ extern "C"
      * @param utc_time Input UTC time.
      * @param ctx Optional context, NULL uses defaults.
      * @param leap_seconds Output leap seconds between GPST and UTC.
-     * @return 0 on success, non-zero when parameters are invalid.
+     * @return UTILS_ERROR_OK 表示成功，其余见 utils_error_t。
      */
-    int utils_time_get_leap_seconds(const utils_time_point_t* utc_time,
-                                    const utils_time_context_t* ctx, int* leap_seconds);
+    utils_error_t utils_time_get_leap_seconds(const utils_time_point_t* utc_time,
+                                              const utils_time_context_t* ctx, int* leap_seconds);
 
     /**
      * @brief Convert a time point between supported time systems.
@@ -61,11 +63,11 @@ extern "C"
      * @param dst_system Desired time system for the result.
      * @param ctx Optional conversion context, NULL uses defaults.
      * @param dst Output container for the converted time.
-     * @return 0 on success, non-zero when conversion fails.
+     * @return UTILS_ERROR_OK 表示成功，其余见 utils_error_t。
      */
-    int utils_time_convert(const utils_time_point_t* src, utils_time_system_t src_system,
-                           utils_time_system_t dst_system, const utils_time_context_t* ctx,
-                           utils_time_point_t* dst);
+    utils_error_t utils_time_convert(const utils_time_point_t* src, utils_time_system_t src_system,
+                                     utils_time_system_t dst_system,
+                                     const utils_time_context_t* ctx, utils_time_point_t* dst);
 
 #ifdef __cplusplus
 }

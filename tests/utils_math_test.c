@@ -32,7 +32,7 @@ static void TestMath_Vec3Operations(CuTest* tc)
     CuAssertDblEquals(tc, sqrt(14.0), utils_math_vec3_norm(&a), 1e-12);
     CuAssertDblEquals(tc, 14.0, utils_math_vec3_norm2(&a), 1e-12);
 
-    CuAssertIntEquals(tc, 0, utils_math_vec3_normalize(&a, &result));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utils_math_vec3_normalize(&a, &result));
     CuAssertDblEquals(tc, 1.0, utils_math_vec3_norm(&result), 1e-12);
 }
 
@@ -40,20 +40,20 @@ static void TestMath_Vec3NormalizeZero(CuTest* tc)
 {
     utils_math_vec3_t zero = {0.0, 0.0, 0.0};
     utils_math_vec3_t out;
-    CuAssertIntEquals(tc, -1, utils_math_vec3_normalize(&zero, &out));
+    CuAssertIntEquals(tc, UTILS_ERROR_DEGENERATE_INPUT, utils_math_vec3_normalize(&zero, &out));
 }
 
 static void TestMath_LlaToEcefEquatorAndPole(CuTest* tc)
 {
     utils_math_lla_t lla_equator = {0.0, 0.0, 0.0};
     utils_math_vec3_t ecef;
-    CuAssertIntEquals(tc, 0, utils_math_lla_to_ecef(&lla_equator, &ecef));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utils_math_lla_to_ecef(&lla_equator, &ecef));
     CuAssertDblEquals(tc, 6378137.0, ecef.x, 1e-6);
     CuAssertDblEquals(tc, 0.0, ecef.y, 1e-9);
     CuAssertDblEquals(tc, 0.0, ecef.z, 1e-6);
 
     utils_math_lla_t lla_pole = {utils_math_deg_to_rad(90.0), utils_math_deg_to_rad(45.0), 10.0};
-    CuAssertIntEquals(tc, 0, utils_math_lla_to_ecef(&lla_pole, &ecef));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utils_math_lla_to_ecef(&lla_pole, &ecef));
     CuAssertDblEquals(tc, 0.0, ecef.x, 1e-5);
     CuAssertDblEquals(tc, 0.0, ecef.y, 1e-5);
     double expected_z = 6356752.3142451793 + 10.0;
@@ -66,8 +66,8 @@ static void TestMath_LlaEcefRoundtrip(CuTest* tc)
     utils_math_vec3_t ecef;
     utils_math_lla_t recovered;
 
-    CuAssertIntEquals(tc, 0, utils_math_lla_to_ecef(&lla, &ecef));
-    CuAssertIntEquals(tc, 0, utils_math_ecef_to_lla(&ecef, &recovered));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utils_math_lla_to_ecef(&lla, &ecef));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utils_math_ecef_to_lla(&ecef, &recovered));
 
     CuAssertDblEquals(tc, lla.latitude_rad, recovered.latitude_rad, 1e-12);
     CuAssertDblEquals(tc, lla.longitude_rad, recovered.longitude_rad, 1e-12);
@@ -78,7 +78,7 @@ static void TestMath_EnuRotationProperties(CuTest* tc)
 {
     utils_math_lla_t ref = {utils_math_deg_to_rad(30.0), utils_math_deg_to_rad(100.0), 0.0};
     utils_math_mat3_t rot;
-    CuAssertIntEquals(tc, 0, utils_math_ecef_to_enu_rotation(&ref, &rot));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utils_math_ecef_to_enu_rotation(&ref, &rot));
 
     utils_math_mat3_t transpose;
     utils_math_mat3_transpose(&rot, &transpose);
@@ -95,7 +95,7 @@ static void TestMath_EnuRotationProperties(CuTest* tc)
     }
 
     utils_math_lla_t ref_equator = {0.0, 0.0, 0.0};
-    CuAssertIntEquals(tc, 0, utils_math_ecef_to_enu_rotation(&ref_equator, &rot));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, utils_math_ecef_to_enu_rotation(&ref_equator, &rot));
     utils_math_vec3_t delta = {0.0, 100.0, 0.0};
     utils_math_vec3_t enu;
     utils_math_mat3_multiply_vec(&rot, &delta, &enu);
