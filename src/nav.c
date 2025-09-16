@@ -1,6 +1,5 @@
 #include "nav.h"
 
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -53,28 +52,71 @@ static utils_error_t nav_parse_line_values(const char* line, size_t expected, do
         return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
-    char buffer[256];
     size_t len = strlen(line);
-    if (len >= sizeof(buffer))
+    while (len > 0U && (line[len - 1] == '\n' || line[len - 1] == '\r'))
     {
-        len = sizeof(buffer) - 1;
+        --len;
     }
-    memcpy(buffer, line, len);
-    buffer[len] = '\0';
-    nav_replace_d_with_e(buffer);
 
-    char* cursor = buffer;
-    char* end = NULL;
+    const size_t field_width = 19U;
+    size_t offset = 0U;
+    if (len >= 4U && strncmp(line, "    ", 4U) == 0)
+    {
+        offset = 4U;
+    }
+
     for (size_t i = 0; i < expected; ++i)
     {
-        double value = strtod(cursor, &end);
-        if (cursor == end)
+        if (offset >= len)
+        {
+            return UTILS_ERROR_INVALID_ARGUMENT;
+        }
+
+        size_t end = offset + field_width;
+        if (end > len)
+        {
+            if (i + 1U < expected)
+            {
+                return UTILS_ERROR_INVALID_ARGUMENT;
+            }
+            end = len;
+        }
+
+        size_t slice_length = end - offset;
+        if (slice_length == 0U)
+        {
+            return UTILS_ERROR_INVALID_ARGUMENT;
+        }
+
+        char field[32];
+        if (slice_length >= sizeof(field))
+        {
+            slice_length = sizeof(field) - 1U;
+        }
+        memcpy(field, line + offset, slice_length);
+        field[slice_length] = '\0';
+        nav_replace_d_with_e(field);
+
+        char* trimmed = field;
+        while (*trimmed == ' ')
+        {
+            ++trimmed;
+        }
+        if (*trimmed == '\0')
+        {
+            return UTILS_ERROR_INVALID_ARGUMENT;
+        }
+
+        char* parse_end = NULL;
+        double value = strtod(trimmed, &parse_end);
+        if (parse_end == trimmed)
         {
             return UTILS_ERROR_INVALID_ARGUMENT;
         }
         values[i] = value;
-        cursor = end;
+        offset += field_width;
     }
+
     return UTILS_ERROR_OK;
 }
 
