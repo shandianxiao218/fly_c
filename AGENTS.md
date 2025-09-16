@@ -34,9 +34,9 @@ Use 4-space indentation and brace-on-next-line for functions. Keep identifiers l
 Write CuTest suites in `tests/`, each file ending with `_test.c` and exposing `CuSuite*` factories. Group scenarios as `TestModule_Action` and prefer deterministic fixtures from `data/` or dedicated `tests/fixtures/`. Target baseline coverage for new logic; log the commands you ran and expected outputs in the linked issue. When failures depend on dataset changes, include the updated sample in `data/` and justify size increases.
 
 ## Commit & Pull Request Guidelines
-While git history is absent, align with the established prefixes: `[feat]`, `[fix]`, `[dev]`, `[cleanup]`. Summaries stay imperative (`[feat] add doppler smoothing kernel`) and reference issue IDs in the body. Pull requests should describe scope, list validation commands (e.g., `gcc ...`, `build/tests`), and attach relevant logs or screenshots. Ensure `tracking/status/overview.md` reflects the final Current/Next state before requesting review.
-## Commit Guideline 2
-Small, Atomic Changes.Prefer small, frequent commits that encompass a single logical change (e.g., one bug fix or one tiny feature). Each commit must be self-contained and leave the codebase in a working state. Therefore, always ensure all code compiles and tests pass before committing.
+- While git history is absent, align with the established prefixes: `[feat]`, `[fix]`, `[dev]`, `[cleanup]`. Summaries stay imperative (`[feat] add doppler smoothing kernel`) and reference issue IDs in the body. Pull requests should describe scope, list validation commands (e.g., `gcc ...`, `build/tests`), and attach relevant logs or screenshots. Ensure `tracking/status/overview.md` reflects the final Current/Next state before requesting review.
+
+- Small, Atomic Changes.Prefer small, frequent commits that encompass a single logical change (e.g., one bug fix or one tiny feature). Each commit must be self-contained and leave the codebase in a working state. Therefore, always ensure all code compiles and tests pass before committing.
 
 ## Data & Reference Handling
 Keep shared datasets minimal, anonymized, and clearly sourced; cite origin or licensing in `data/README.md`. Do not modify PDFs under `ICD/`; add replacement docs alongside and note the version. Large captures belong in external storage with a checksum recorded here.
