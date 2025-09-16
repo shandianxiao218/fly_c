@@ -44,3 +44,5 @@ Write CuTest suites in `tests/`, each file ending with `_test.c` and exposing `C
 ## Data & Reference Handling
 Keep shared datasets minimal, anonymized, and clearly sourced; cite origin or licensing in `data/README.md`. Do not modify PDFs under `ICD/`; add replacement docs alongside and note the version. Large captures belong in external storage with a checksum recorded here.
 
+
+- After each automatic commit, update tracking/status/overview.md with the completed work and the planned next step.
