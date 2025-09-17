@@ -6,9 +6,41 @@
 static double visibility_compute_elevation(const track_point_t* track,
                                            const nav_satellite_state_t* satellite)
 {
-    (void)track;
-    (void)satellite;
-    return 0.0;
+    if (track == NULL || satellite == NULL)
+    {
+        return -90.0;
+    }
+
+    utils_math_lla_t ref;
+    ref.latitude_rad = utils_math_deg_to_rad(track->latitude_deg);
+    ref.longitude_rad = utils_math_deg_to_rad(track->longitude_deg);
+    ref.height_m = track->height_m;
+
+    utils_math_vec3_t track_ecef;
+    if (utils_math_lla_to_ecef(&ref, &track_ecef) != UTILS_ERROR_OK)
+    {
+        return -90.0;
+    }
+
+    utils_math_vec3_t satellite_ecef;
+    utils_math_vec3_set(&satellite_ecef, satellite->position_ecef[0], satellite->position_ecef[1],
+                        satellite->position_ecef[2]);
+
+    utils_math_vec3_t diff;
+    utils_math_vec3_sub(&satellite_ecef, &track_ecef, &diff);
+
+    utils_math_mat3_t rot;
+    if (utils_math_ecef_to_enu_rotation(&ref, &rot) != UTILS_ERROR_OK)
+    {
+        return -90.0;
+    }
+
+    utils_math_vec3_t enu_position;
+    utils_math_mat3_multiply_vec(&rot, &diff, &enu_position);
+
+    double horizontal = sqrt(enu_position.x * enu_position.x + enu_position.y * enu_position.y);
+    double elevation_rad = atan2(enu_position.z, horizontal);
+    return utils_math_rad_to_deg(elevation_rad);
 }
 
 static utils_error_t visibility_validate(const visibility_input_t* input,

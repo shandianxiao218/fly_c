@@ -335,3 +335,24 @@ utils_error_t utils_math_ecef_to_enu_rotation(const utils_math_lla_t* ref, utils
 
     return UTILS_ERROR_OK;
 }
+
+utils_error_t utils_math_ecef_to_enu(const utils_math_lla_t* ref, const utils_math_vec3_t* ecef,
+                                     utils_math_vec3_t* enu)
+{
+    if (ref == NULL || ecef == NULL || enu == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+
+    utils_math_mat3_t rot;
+    utils_error_t status = utils_math_ecef_to_enu_rotation(ref, &rot);
+    if (status != UTILS_ERROR_OK)
+    {
+        return status;
+    }
+
+    utils_math_vec3_t diff;
+    utils_math_vec3_set(&diff, ecef->x, ecef->y, ecef->z);
+    utils_math_mat3_multiply_vec(&rot, &diff, enu);
+    return UTILS_ERROR_OK;
+}

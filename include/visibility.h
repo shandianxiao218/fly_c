@@ -4,6 +4,7 @@
 #include "nav.h"
 #include "track.h"
 #include "utils_error.h"
+#include "utils_math.h"
 
 #include <stddef.h>
 
@@ -21,6 +22,7 @@ extern "C"
         size_t track_count;
         const nav_satellite_state_t* satellites;
         size_t satellite_count;
+        utils_math_lla_t reference_lla;
     } visibility_input_t;
 
     /**

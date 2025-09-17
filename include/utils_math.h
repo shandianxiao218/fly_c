@@ -133,6 +133,9 @@ extern "C"
      */
     double utils_math_vec3_distance(const utils_math_vec3_t* a, const utils_math_vec3_t* b);
 
+    utils_error_t utils_math_ecef_to_enu(const utils_math_lla_t* ref, const utils_math_vec3_t* ecef,
+                                         utils_math_vec3_t* enu);
+
     /**
      * @brief 构造单位矩阵。
      * @param mat 输出矩阵指针。
