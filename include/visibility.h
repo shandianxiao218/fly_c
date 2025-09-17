@@ -48,7 +48,8 @@ extern "C"
      * @brief 可见性占位接口，尚未实现具体算法。
      * @param input 输入轨迹与卫星状态。
      * @param output 输出容器。
-     * @return 参数无效或容量不足时返回对应错误码，目前主体返回 UTILS_ERROR_NOT_IMPLEMENTED。
+     * @return 成功时返回 UTILS_ERROR_OK，参数错误或资源不足返回对应错误码。
+
      */
     utils_error_t visibility_eval(const visibility_input_t* input, visibility_output_t* output);
 

@@ -18,7 +18,7 @@ static void TestVisibility_InvalidArgs(CuTest* tc)
     CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT, visibility_eval(&input, &output));
 }
 
-static void TestVisibility_NotImplemented(CuTest* tc)
+static void TestVisibility_Success(CuTest* tc)
 {
     track_point_t track[1];
     memset(track, 0, sizeof(track));
@@ -48,7 +48,7 @@ static void TestVisibility_NotImplemented(CuTest* tc)
     output.capacity = 2;
     output.count = 0;
 
-    CuAssertIntEquals(tc, UTILS_ERROR_NOT_IMPLEMENTED, visibility_eval(&input, &output));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, visibility_eval(&input, &output));
     CuAssertIntEquals(tc, 2, (int)output.count);
     CuAssertIntEquals(tc, 1, results[0].is_visible);
     CuAssertIntEquals(tc, 0, results[1].is_visible);
@@ -85,7 +85,7 @@ CuSuite* VisibilityGetSuite(void)
 {
     CuSuite* suite = CuSuiteNew();
     SUITE_ADD_TEST(suite, TestVisibility_InvalidArgs);
-    SUITE_ADD_TEST(suite, TestVisibility_NotImplemented);
+    SUITE_ADD_TEST(suite, TestVisibility_Success);
     SUITE_ADD_TEST(suite, TestVisibility_OutOfRange);
     return suite;
 }

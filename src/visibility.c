@@ -84,5 +84,5 @@ utils_error_t visibility_eval(const visibility_input_t* input, visibility_output
         double elevation = visibility_compute_elevation(track, &satellites[i]);
         output->results[i].is_visible = (elevation >= elevation_threshold) ? 1 : 0;
     }
-    return UTILS_ERROR_NOT_IMPLEMENTED;
+    return UTILS_ERROR_OK;
 }
