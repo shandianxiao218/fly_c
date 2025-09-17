@@ -13,6 +13,7 @@
 
 - 新规则：每完成一个小功能后自动执行 git 提交，无需额外确认。
 - 新规则：软件需求、软件详细设计、软件开发计划文档需经用户确认方可修改。
+- 新规则：完成待办清单中的任一事项后，必须同步更新 todo 文档、tracking 状态并立即提交一次 git 提交。
 
 Create local Issues/PRs: for multi‑step work, add files under tracking/issues/ and tracking/prs/ to capture scope, owner, status, and validation notes. Prefer small, verifiable slices. Work the list sequentially: complete one issue/PR at a time. When marking one done, recommend the next issue to tackle in your final message. Stay on target: if we get sidetracked, return to the previously recommended next issue before ending the run. Periodic review: every few runs, list all open items in tracking/issues and tracking/prs, prune or update anything stale or superseded. Use repo tooling: validate each issue with  gcc
 gcc build ./...,  gcc test ./..., and make health (or the quick status snippet) before marking complete. Lightweight Project Management (Agent Protocol)

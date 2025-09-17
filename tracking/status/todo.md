@@ -1,0 +1,138 @@
+# 模块函数待办清单（2025-09-17）
+
+## 日志模块（src/log.c / include/log.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| log_level_is_valid | 完成 | 内部校验日志等级枚举值。 |
+| log_level_to_text | 完成 | 将日志等级转换为字符串。 |
+| log_should_print | 完成 | 判定当前等级是否需要输出。 |
+| log_ensure_stream | 完成 | 确保日志输出流已初始化。 |
+| log_format_timestamp | 完成 | 生成日志时间戳串。 |
+| log_set_level | 完成 | 设置全局日志等级。 |
+| log_get_level | 完成 | 读取当前日志等级。 |
+| log_set_stream | 完成 | 配置日志输出目标。 |
+| log_message | 完成 | 核心日志打印接口。 |
+
+## 主程序（src/main.c）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| main | 待扩展 | 仅输出占位日志，尚未接入导航/可见性流程。 |
+
+## 导航模块（src/nav.c / include/nav.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| nav_parse_prn | 完成 | 解析 RINEX 记录中的 PRN。 |
+| nav_replace_d_with_e | 完成 | 将 D 指数记号转换为 E。 |
+| nav_zero_state | 完成 | 复位卫星状态结构体。 |
+| nav_parse_line_values | 完成 | 解析 RINEX 数值字段。 |
+| nav_ephemeris_store_init | 完成 | 初始化星历存储。 |
+| nav_ephemeris_store_reset | 完成 | 清空星历存储。 |
+| nav_load_broadcast_ephemeris | 部分完成 | 仅保存少量轨道参数，需扩展至完整广播星历字段。 |
+| nav_propagate_satellite | 待实现 | 根据星历传播到目标时刻（含系统时间转换、ECEF/速度解）。 |
+| nav_compare_with_sp3（拟新增） | 待新增 | 读取 SP3 并对比传播结果，校验误差 <5 m。 |
+| nav_sp3_load_ephemeris（拟新增） | 待新增 | 解析 SP3 文件并缓存轨迹点。 |
+
+## 轨迹模块（src/track.c / include/track.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| track_zero_timestamp | 完成 | 清零轨迹时间戳。 |
+| track_sequence_init | 完成 | 初始化轨迹序列缓冲。 |
+| track_sequence_reset | 完成 | 清空已载入轨迹。 |
+| track_parse_line | 完成 | 解析 CSV 行为数值数组。 |
+| track_sequence_load_csv | 完成 | 加载运动轨迹 CSV。 |
+
+## 配置模块（src/utils_config.c / include/utils_config.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| utils_config_trim | 完成 | 去除字符串首尾空白。 |
+| utils_config_to_lower | 完成 | 转换为小写。 |
+| utils_config_parse_log_level | 完成 | 解析日志等级配置。 |
+| utils_config_init_defaults | 完成 | 写入默认配置。 |
+| utils_config_apply_key | 完成 | 应用配置键值对。 |
+| utils_config_load | 完成 | 从文件读取配置。 |
+
+## 错误模块（src/utils_error.c / include/utils_error.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| utils_error_to_string | 完成 | 错误码转字符串。 |
+
+## 数学模块（src/utils_math.c / include/utils_math.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| utils_math_is_valid_number | 完成 | 校验数值有效性。 |
+| utils_math_deg_to_rad | 完成 | 角度→弧度。 |
+| utils_math_rad_to_deg | 完成 | 弧度→角度。 |
+| utils_math_vec3_set | 完成 | 设置三维向量。 |
+| utils_math_vec3_add | 完成 | 向量相加。 |
+| utils_math_vec3_sub | 完成 | 向量相减。 |
+| utils_math_vec3_dot | 完成 | 向量点乘。 |
+| utils_math_vec3_cross | 完成 | 向量叉乘。 |
+| utils_math_vec3_scale | 完成 | 向量缩放。 |
+| utils_math_vec3_norm2 | 完成 | 向量平方范数。 |
+| utils_math_vec3_norm | 完成 | 向量范数。 |
+| utils_math_vec3_normalize | 完成 | 向量归一化。 |
+| utils_math_vec3_distance | 完成 | 两点距离。 |
+| utils_math_mat3_identity | 完成 | 单位矩阵生成。 |
+| utils_math_mat3_transpose | 完成 | 矩阵转置。 |
+| utils_math_mat3_multiply | 完成 | 矩阵乘法。 |
+| utils_math_mat3_multiply_vec | 完成 | 矩阵乘向量。 |
+| utils_math_mat3_determinant | 完成 | 行列式。 |
+| utils_math_lla_to_ecef | 完成 | LLA→ECEF。 |
+| utils_math_ecef_to_lla | 完成 | ECEF→LLA。 |
+| utils_math_ecef_to_enu_rotation | 完成 | ECEF→ENU 旋转矩阵。 |
+| utils_math_ecef_to_enu | 完成 | 坐标转换至 ENU。 |
+| utils_math_solve_kepler（拟新增） | 待新增 | 求解开普勒方程（广播星历 E 根数）。 |
+| utils_math_orbital_to_ecef（拟新增） | 待新增 | 将轨道根数转换为卫星 ECEF 位置/速度。 |
+
+## 时间模块（src/utils_time.c / include/utils_time.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| utils_time_is_leap_year | 完成 | 判定闰年。 |
+| utils_time_days_in_month | 完成 | 计算当月天数。 |
+| utils_time_point_is_valid | 完成 | 校验时间点合法性。 |
+| utils_time_date_to_jdn | 完成 | 日期→儒略日。 |
+| utils_time_jdn_to_date | 完成 | 儒略日→日期。 |
+| utils_time_point_to_seconds_since | 完成 | 转换为相对秒。 |
+| utils_time_seconds_to_point | 完成 | 秒数→时间点。 |
+| utils_time_compare_points | 完成 | 比较时间点。 |
+| utils_time_lookup_leap_seconds_table | 完成 | 查找闰秒表。 |
+| utils_time_context_init | 完成 | 初始化时间上下文。 |
+| utils_time_resolve_context | 完成 | 解析时间上下文。 |
+| utils_time_get_leap_seconds | 完成 | 基于时间点获取闰秒。 |
+| utils_time_get_leap_seconds_by_seconds | 完成 | 基于秒数获取闰秒。 |
+| utils_time_get_gpst_minus_bdt | 完成 | 计算 GPST 与 BDT 差值。 |
+| utils_time_apply_leap_second_format | 完成 | 处理闰秒表示。 |
+| utils_time_convert_to_gpst_seconds | 完成 | 将各系统时间转换至 GPST 秒。 |
+| utils_time_gpst_seconds_to_utc_seconds | 完成 | GPST 秒转 UTC 秒。 |
+| utils_time_convert_from_gpst_seconds | 完成 | GPST 秒转换至目标系统。 |
+| utils_time_convert | 完成 | 通用时间系统转换。 |
+| utils_time_resolve_system_context（拟新增） | 待新增 | 根据卫星系统选择 GPST/BDT 等时间系统。 |
+
+## 可见性模块（src/visibility.c / include/visibility.h）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| visibility_compute_elevation | 完成 | 计算卫星仰角。 |
+| visibility_validate | 完成 | 校验输入输出。 |
+| visibility_eval | 完成 | 阈值判定可见性。 |
+
+## 测试套件（tests/）
+| 函数 | 状态 | 说明 |
+| --- | --- | --- |
+| LogModuleGetSuite | 完成 | 覆盖日志模块并聚合其它套件。 |
+| NavGetSuite | 待扩展 | 缺少对传播与 SP3 对比的验证。 |
+| TrackGetSuite | 完成 | 验证轨迹 CSV 加载。 |
+| UtilsConfigGetSuite | 完成 | 验证配置解析。 |
+| UtilsErrorGetSuite | 完成 | 验证错误码消息。 |
+| UtilsMathGetSuite | 完成 | 覆盖数学基础函数。 |
+| UtilsTimeGetSuite | 完成 | 验证时间转换。 |
+| VisibilityGetSuite | 完成 | 验证可见性判定。 |
+| Sp3GetSuite（拟新增） | 待新增 | 针对 SP3 解析与 5 m 精度对比的测试。 |
+
+## 待新增支撑模块
+| 模块/函数 | 状态 | 说明 |
+| --- | --- | --- |
+| sp3_load_file | 待新增 | 解析 SP3 头信息与轨道点。 |
+| sp3_find_epoch | 待新增 | 基于 GPST 时间查询/插值卫星轨道。 |
+| nav_satellite_residual_report | 待新增 | 输出导航解与 SP3 差值统计。 |
+| validation_compare_nav_sp3 | 待新增 | 测试/工具函数，对比误差并生成报告。 |
+
