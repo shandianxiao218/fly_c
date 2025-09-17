@@ -122,7 +122,7 @@
 ## 信号模块（待新增）
 | 函数 | 状态 | 说明 |
 | --- | --- | --- |
-| signal_estimate_power | 待新增 | 基于 -130 dBm 阈值估算接收功率。 |
+| signal_estimate_power | 完成 | 基于 -130 dBm 基准估算接收功率。 |
 | signal_classify_quality | 待新增 | 结合功率/可见性输出质量等级。 |
 | signal_export_metrics | 待新增 | 生成 time、sat、rx_p_dbm、quality 等字段。 |
 
@@ -155,4 +155,6 @@
 | sp3_find_epoch | 待新增 | 基于 GPST 时间查询/插值卫星轨道。 |
 | nav_satellite_residual_report | 待新增 | 输出导航解与 SP3 差值统计。 |
 | validation_compare_nav_sp3 | 待新增 | 报告导航/精密轨道误差并生成摘要。 |
+
+
 
