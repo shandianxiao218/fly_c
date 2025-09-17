@@ -45,6 +45,19 @@ static void nav_replace_d_with_e(char* buffer)
     }
 }
 
+static void nav_zero_state(nav_satellite_state_t* state)
+{
+    if (state == NULL)
+    {
+        return;
+    }
+
+    state->prn = 0;
+    memset(&state->epoch, 0, sizeof(state->epoch));
+    memset(state->position_ecef, 0, sizeof(state->position_ecef));
+    memset(state->velocity_ecef, 0, sizeof(state->velocity_ecef));
+}
+
 static utils_error_t nav_parse_line_values(const char* line, size_t expected, double* values)
 {
     if (line == NULL || values == NULL)
@@ -251,4 +264,41 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
 
     fclose(fp);
     return (store->count > 0U) ? UTILS_ERROR_OK : UTILS_ERROR_NOT_FOUND;
+}
+
+utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int prn,
+                                      const utils_time_point_t* target_time,
+                                      nav_satellite_state_t* state)
+{
+    if (store == NULL || target_time == NULL || state == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+    if (store->entries == NULL || store->count == 0)
+    {
+        nav_zero_state(state);
+        return UTILS_ERROR_NOT_FOUND;
+    }
+
+    const nav_ephemeris_t* match = NULL;
+    for (size_t i = 0; i < store->count; ++i)
+    {
+        if (store->entries[i].prn == prn)
+        {
+            match = &store->entries[i];
+            break;
+        }
+    }
+
+    if (match == NULL)
+    {
+        nav_zero_state(state);
+        return UTILS_ERROR_NOT_FOUND;
+    }
+
+    nav_zero_state(state);
+    state->prn = prn;
+    state->epoch = *target_time;
+    (void)match;
+    return UTILS_ERROR_NOT_IMPLEMENTED;
 }

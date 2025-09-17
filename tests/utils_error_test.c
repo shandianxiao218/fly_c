@@ -9,7 +9,7 @@ static void TestError_StringBasic(CuTest* tc)
 
 static void TestError_StringUnknown(CuTest* tc)
 {
-    CuAssertStrEquals(tc, "未分类错误", utils_error_to_string((utils_error_t)99));
+    CuAssertStrEquals(tc, "未知错误", utils_error_to_string((utils_error_t)99));
 }
 
 /**

@@ -60,6 +60,47 @@ static void TestNav_LoadNotFound(CuTest* tc)
                       nav_load_broadcast_ephemeris("tests/fixtures/missing.rnx", &store));
 }
 
+static void TestNav_PropagateNotImplemented(CuTest* tc)
+{
+    nav_ephemeris_store_t store;
+    nav_ephemeris_t buffer[4];
+    nav_satellite_state_t state;
+    utils_time_point_t epoch = {2023, 1, 1, 0, 0, 10.0};
+
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 4));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_load_broadcast_ephemeris("tests/fixtures/sample_nav.rnx", &store));
+
+    CuAssertIntEquals(tc, UTILS_ERROR_NOT_IMPLEMENTED,
+                      nav_propagate_satellite(&store, 1, &epoch, &state));
+    CuAssertIntEquals(tc, 1, state.prn);
+    CuAssertIntEquals(tc, epoch.year, state.epoch.year);
+    CuAssertDblEquals(tc, 10.0, state.epoch.second, 1e-12);
+    CuAssertDblEquals(tc, 0.0, state.position_ecef[0], 1e-12);
+    CuAssertDblEquals(tc, 0.0, state.velocity_ecef[2], 1e-12);
+}
+
+static void TestNav_PropagateErrors(CuTest* tc)
+{
+    nav_ephemeris_store_t store;
+    nav_ephemeris_t buffer[2];
+    nav_satellite_state_t state;
+    utils_time_point_t epoch = {2023, 1, 1, 0, 0, 0.0};
+
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 2));
+    CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT,
+                      nav_propagate_satellite(&store, 1, NULL, &state));
+    CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT,
+                      nav_propagate_satellite(&store, 1, &epoch, NULL));
+    CuAssertIntEquals(tc, UTILS_ERROR_NOT_FOUND,
+                      nav_propagate_satellite(&store, 1, &epoch, &state));
+
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_load_broadcast_ephemeris("tests/fixtures/sample_nav.rnx", &store));
+    CuAssertIntEquals(tc, UTILS_ERROR_NOT_FOUND,
+                      nav_propagate_satellite(&store, 99, &epoch, &state));
+}
+
 /**
  * @brief 导航模块测试套件。
  * @return 新创建的 CuSuite 指针。
@@ -72,5 +113,7 @@ CuSuite* NavGetSuite(void)
     SUITE_ADD_TEST(suite, TestNav_LoadCapacityOverflow);
     SUITE_ADD_TEST(suite, TestNav_LoadFormatError);
     SUITE_ADD_TEST(suite, TestNav_LoadNotFound);
+    SUITE_ADD_TEST(suite, TestNav_PropagateNotImplemented);
+    SUITE_ADD_TEST(suite, TestNav_PropagateErrors);
     return suite;
 }

@@ -18,7 +18,8 @@ extern "C"
         UTILS_ERROR_NOT_FOUND = 4,        /**< 所需数据缺失或未找到。 */
         UTILS_ERROR_NOT_CONVERGED = 5,    /**< 迭代或求解过程未收敛。 */
         UTILS_ERROR_IO = 6,               /**< 文件或IO操作失败。 */
-        UTILS_ERROR_DEGENERATE_INPUT = 7  /**< 输入数据退化，如零向量。 */
+        UTILS_ERROR_DEGENERATE_INPUT = 7, /**< 输入数据退化，如零向量。 */
+        UTILS_ERROR_NOT_IMPLEMENTED = 8   /**< 功能尚未实现。 */
     } utils_error_t;
 
     /**

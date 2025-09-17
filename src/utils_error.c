@@ -2,8 +2,8 @@
 
 #include <stddef.h>
 
-static const char* k_error_messages[] = {"成功",       "未分类错误", "无效参数", "超出范围",
-                                         "未找到数据", "未收敛",     "IO失败",   "输入退化"};
+static const char* k_error_messages[] = {"成功",   "未知错误", "无效参数", "超出范围", "未找到数据",
+                                         "未收敛", "IO失败",   "输入退化", "未实现"};
 
 const char* utils_error_to_string(utils_error_t code)
 {
