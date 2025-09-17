@@ -1,5 +1,6 @@
 #include "CuTest.h"
 #include "visibility.h"
+#include <string.h>
 
 static void TestVisibility_InvalidArgs(CuTest* tc)
 {
@@ -20,6 +21,9 @@ static void TestVisibility_NotImplemented(CuTest* tc)
 {
     track_point_t track[1];
     nav_satellite_state_t sats[2];
+    memset(sats, 0, sizeof(sats));
+    sats[0].prn = 1;
+    sats[1].prn = 2;
     visibility_result_t results[2];
 
     visibility_input_t input;
@@ -42,6 +46,7 @@ static void TestVisibility_OutOfRange(CuTest* tc)
 {
     track_point_t track[1];
     nav_satellite_state_t sats[2];
+    memset(sats, 0, sizeof(sats));
     visibility_result_t results[1];
 
     visibility_input_t input;
