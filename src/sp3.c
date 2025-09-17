@@ -50,7 +50,8 @@ static int sp3_match_satellite(char prefix, nav_system_t system)
 }
 
 static const utils_time_point_t k_gps_epoch_sp3 = {1980, 1, 6, 0, 0, 0.0};
-static const utils_time_point_t k_bdt_epoch_sp3 = {2006, 1, 1, 0, 0, 0.0};
+/* BDT epoch 不再直接使用（SP3 统一按 GPST 处理） */
+/* static const utils_time_point_t k_bdt_epoch_sp3 = {2006, 1, 1, 0, 0, 0.0}; */
 
 static int64_t sp3_date_to_jdn(int year, int month, int day)
 {
@@ -75,14 +76,16 @@ static double sp3_seconds_since_epoch(const utils_time_point_t* point,
     return day_diff * 86400.0 + (seconds_point - seconds_epoch);
 }
 
-static utils_error_t sp3_convert_to_system(const utils_time_point_t* utc, nav_system_t system,
-                                           utils_time_point_t* out)
+/*
+ * 将输入 UTC 时间统一转换为 GPST，用于 SP3 文件检索。
+ * 注意：根据项目约束，SP3 时间轴按 GPS
+ * Time 处理（即便是北斗 C 系列）。
+ */
+static utils_error_t sp3_convert_to_gpst(const utils_time_point_t* utc, utils_time_point_t* out)
 {
     utils_time_context_t ctx;
     utils_time_context_init(&ctx);
-    utils_time_system_t dst =
-        (system == NAV_SYSTEM_BDS) ? UTILS_TIME_SYSTEM_BDT : UTILS_TIME_SYSTEM_GPST;
-    return utils_time_convert(utc, UTILS_TIME_SYSTEM_UTC, dst, &ctx, out);
+    return utils_time_convert(utc, UTILS_TIME_SYSTEM_UTC, UTILS_TIME_SYSTEM_GPST, &ctx, out);
 }
 
 utils_error_t sp3_find_position(const char* file_path, nav_system_t system, int prn,
@@ -104,15 +107,14 @@ utils_error_t sp3_find_position(const char* file_path, nav_system_t system, int 
     }
 
     utils_time_point_t target_system_time;
-    utils_error_t status = sp3_convert_to_system(target_time, system, &target_system_time);
+    utils_error_t status = sp3_convert_to_gpst(target_time, &target_system_time);
     if (status != UTILS_ERROR_OK)
     {
         fclose(fp);
         return status;
     }
 
-    const utils_time_point_t* epoch =
-        (system == NAV_SYSTEM_BDS) ? &k_bdt_epoch_sp3 : &k_gps_epoch_sp3;
+    const utils_time_point_t* epoch = &k_gps_epoch_sp3;
     double target_seconds = sp3_seconds_since_epoch(&target_system_time, epoch);
 
     utils_time_point_t current_epoch = {0};

@@ -1,0 +1,77 @@
+#include "CuTest.h"
+#include "nav.h"
+#include "sp3.h"
+#include "utils_time.h"
+
+#include <math.h>
+
+/*
+ * 使用 data/ 下的真实 RINEX(MIXED) 与 SP3 进行端到端验证。
+ * 约定：SP3 时间轴为 GPST，RINEX 目标时刻以 UTC 传入，由库内部进行系统时间转换。
+ */
+
+static void TestData_BDS_C06_AtNoon(CuTest* tc)
+{
+    /* 选择 SP3 的 GPST 2025-09-08 12:00:00 对应时刻 */
+    utils_time_point_t gpst_epoch = {2025, 9, 8, 12, 0, 0.0};
+    utils_time_point_t utc_epoch;
+    utils_time_context_t ctx;
+    utils_time_context_init(&ctx);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      utils_time_convert(&gpst_epoch, UTILS_TIME_SYSTEM_GPST, UTILS_TIME_SYSTEM_UTC,
+                                         &ctx, &utc_epoch));
+
+    nav_ephemeris_t buffer[2048];
+    nav_ephemeris_store_t store;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 2048));
+    CuAssertIntEquals(
+        tc, UTILS_ERROR_OK,
+        nav_load_broadcast_ephemeris("data/BRDC00IGS_R_20252510000_01D_MN.rnx", &store));
+
+    double distance = -1.0;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_compare_with_sp3(&store, 6, &utc_epoch,
+                                           "data/IGS3OPSRTS_20252510000_01D_30S_ORB.SP3",
+                                           &distance));
+
+    /* 仅做端到端连通性与量级校验，误差上限给出保守阈值 */
+    CuAssertTrue(tc, isfinite(distance));
+    CuAssertTrue(tc, distance >= 0.0);
+    CuAssertTrue(tc, distance < 5000.0);
+}
+
+static void TestData_BDS_C07_AtNoon(CuTest* tc)
+{
+    utils_time_point_t gpst_epoch = {2025, 9, 8, 12, 0, 0.0};
+    utils_time_point_t utc_epoch;
+    utils_time_context_t ctx;
+    utils_time_context_init(&ctx);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      utils_time_convert(&gpst_epoch, UTILS_TIME_SYSTEM_GPST, UTILS_TIME_SYSTEM_UTC,
+                                         &ctx, &utc_epoch));
+
+    nav_ephemeris_t buffer[2048];
+    nav_ephemeris_store_t store;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 2048));
+    CuAssertIntEquals(
+        tc, UTILS_ERROR_OK,
+        nav_load_broadcast_ephemeris("data/BRDC00IGS_R_20252510000_01D_MN.rnx", &store));
+
+    double distance = -1.0;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_compare_with_sp3(&store, 7, &utc_epoch,
+                                           "data/IGS3OPSRTS_20252510000_01D_30S_ORB.SP3",
+                                           &distance));
+
+    CuAssertTrue(tc, isfinite(distance));
+    CuAssertTrue(tc, distance >= 0.0);
+    CuAssertTrue(tc, distance < 5000.0);
+}
+
+CuSuite* DataIntegrationGetSuite(void)
+{
+    CuSuite* suite = CuSuiteNew();
+    SUITE_ADD_TEST(suite, TestData_BDS_C06_AtNoon);
+    SUITE_ADD_TEST(suite, TestData_BDS_C07_AtNoon);
+    return suite;
+}
