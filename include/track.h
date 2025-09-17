@@ -12,7 +12,7 @@ extern "C"
 #endif
 
     /**
-     * @brief 轨迹点描述，经纬高和速度分量采用基础单位表示。
+     * @brief 轨迹点数据结构，记录经纬高、姿态与速度信息。
      */
     typedef struct track_point_t
     {
@@ -20,6 +20,9 @@ extern "C"
         double latitude_deg;
         double longitude_deg;
         double height_m;
+        double pitch_deg;
+        double roll_deg;
+        double yaw_deg;
         double velocity_north_mps;
         double velocity_east_mps;
         double velocity_up_mps;
@@ -36,29 +39,39 @@ extern "C"
     } track_sequence_t;
 
     /**
-     * @brief 初始化轨迹序列容器。
-     * @param sequence 序列指针。
+     * @brief 初始化轨迹序列。
+     * @param sequence 轨迹序列指针。
      * @param buffer 外部分配的轨迹数组。
      * @param capacity 数组容量。
-     * @return UTILS_ERROR_OK 表示成功，输入非法返回 UTILS_ERROR_INVALID_ARGUMENT。
+     * @return 成功返回 UTILS_ERROR_OK，参数非法返回 UTILS_ERROR_INVALID_ARGUMENT。
      */
     utils_error_t track_sequence_init(track_sequence_t* sequence, track_point_t* buffer,
                                       size_t capacity);
 
     /**
-     * @brief 复位轨迹序列计数。
-     * @param sequence 序列指针。
-     * @return UTILS_ERROR_OK 表示成功。
+     * @brief 清空轨迹序列。
+     * @param sequence 轨迹序列指针。
+     * @return 成功返回 UTILS_ERROR_OK。
      */
     utils_error_t track_sequence_reset(track_sequence_t* sequence);
 
     /**
-     * @brief 从 CSV 文件加载轨迹。
+     * @brief 从 CSV 文件加载轨迹数据。
      * @param file_path 轨迹文件路径。
-     * @param sequence 轨迹缓存。
-     * @return UTILS_ERROR_OK 表示成功，文件缺失返回 UTILS_ERROR_NOT_FOUND。
+     * @param sequence 轨迹序列指针。
+     * @return 成功返回 UTILS_ERROR_OK，文件缺失或格式错误返回相应错误码。
      */
     utils_error_t track_sequence_load_csv(const char* file_path, track_sequence_t* sequence);
+
+    /**
+     * @brief 按时间线性插值轨迹点。
+     * @param sequence 轨迹序列指针。
+     * @param time_seconds 目标时间（秒）。
+     * @param output 输出插值结果。
+     * @return 成功返回 UTILS_ERROR_OK，序列非法或无数据时返回错误码。
+     */
+    utils_error_t track_sequence_sample(const track_sequence_t* sequence, double time_seconds,
+                                        track_point_t* output);
 
 #ifdef __cplusplus
 }

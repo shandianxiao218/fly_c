@@ -1,2 +1,2 @@
-time_s,lat_deg,lon_deg,h_m,vn_mps,ve_mps,vu_mps
-abc,34.5,113.2,1500,0,0,0
+time_s,lat_deg,lon_deg,h_m,pitch_deg,roll_deg,yaw_deg,vn_mps,ve_mps,vu_mps
+abc,34.5,113.2,1500,2.0,0.5,90.0,0,0,0

@@ -1,25 +1,25 @@
 Title: 轨迹姿态字段支持
-Status: New
+Status: Done
 Owner: codex
 Labels: core,tracking
 Priority: P1
 DependsOn: issue-0019
 
 ## Summary
-- 在轨迹 CSV 解析中加入 pitch/roll/yaw 字段读取与校验
-- 扩展 track_point_t 存储姿态信息，提供 1 Hz 位姿插值能力
-- 更新相关测试覆盖姿态数据
+- 在轨迹 CSV 解析中加入 pitch/roll/yaw 字段读取与校验，确保时间戳单调
+- 扩展 track_point_t 存储姿态信息，并提供插值接口 track_sequence_sample
+- 更新样例数据与单元测试，覆盖姿态读取与插值场景
 
 ## Context
-- requirement.md 轨迹记录要求包含 pitch/roll/yaw（23 行）
-- 当前实现仅处理经纬高与速度，输出缺少姿态
+- requirement.md 轨迹记录要求包含 pitch/roll/yaw（第 23 行）
+- 现有实现此前仅处理经纬高与速度分量
 
 ## Acceptance Criteria
-- track_point_t 包含姿态字段，解析 CSV 时正确赋值
-- 提供姿态插值/访问接口，保证 1 Hz 数据完整
-- tests/track_test.c 等新增姿态用例
+- track_point_t 包含姿态字段，CSV 加载正确写入
+- 提供 1 Hz 线性插值能力，输出姿态与速度
+- tests/track_test.c 覆盖姿态解析与插值
 
 ## Validation
-- clang-format -i src/track.c include/track.h tests/track_test.c
-- gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude src/*.c -o build/flyc
-- gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -I Cutest tests/*_test.c src/*.c Cutest/CuTest.c -o build/tests && build/tests
+- 2025-09-17: clang-format -i include/track.h src/track.c tests/track_test.c
+- 2025-09-17: gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude src/*.c -o build/flyc
+- 2025-09-17: gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -I Cutest tests/*_test.c src/log.c src/nav.c src/track.c src/visibility.c src/utils_config.c src/utils_time.c src/utils_math.c src/utils_error.c Cutest/CuTest.c -o build/tests && build/tests

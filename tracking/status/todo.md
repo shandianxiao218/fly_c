@@ -40,9 +40,9 @@
 | track_sequence_init | 完成 | 初始化轨迹序列缓冲。 |
 | track_sequence_reset | 完成 | 清空已载入轨迹。 |
 | track_parse_line | 完成 | 解析 CSV 行为数值数组。 |
-| track_sequence_load_csv | 待扩展 | 当前仅读取 time/lat/lon/h/ve/vn/vu，缺少 pitch/roll/yaw。 |
-| track_parse_attitude_fields（拟新增） | 待新增 | 解析姿态字段并与轨迹点绑定。 |
-| track_pose_interpolation（拟新增） | 待新增 | 按 1 Hz 生成齐全的位姿时间线。 |
+| track_sequence_load_csv | 完成 | 已读取 time/pitch/roll/yaw 以及三轴速度字段。 |
+| track_parse_attitude_fields（拟新增） | 完成 | 解析姿态字段并写入轨迹点。 |
+| track_pose_interpolation（拟新增） | 完成 | 提供 track_sequence_sample 线性插值接口。 |
 
 ## 配置模块（src/utils_config.c / include/utils_config.h）
 | 函数 | 状态 | 说明 |

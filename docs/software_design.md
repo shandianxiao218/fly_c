@@ -36,6 +36,7 @@
 - **visibility**：仰角、遮挡判定；接口 `visibility_eval` 返回可见星集合。
 - **signal**：信号质量估计；接口 `signal_estimate_power`、`signal_classify_quality`。
 - **track**：读取或生成飞行轨迹，提供 1 Hz 位置姿态。
+  - track_sequence_sample 提供姿态与速度的线性插值能力。
 
 ### 3.4 data 模块
 - 封装文件读写，构建缓存层；支持基于时间段的快速检索。
@@ -48,7 +49,7 @@
 ## 4. 数据结构
 - `utils_time_point_t`：统一时间结构，年/月/日/时/分/秒。
 - `nav_ephemeris_t`（规划）：包含星历常数、钟差参数、轨道参数数组。
-- `track_pose_t`（规划）：时间戳、位置 (lat, lon, h) 与姿态/速度分量。
+- track_point_t：包含时间戳、经纬高、姿态（pitch/roll/yaw）与速度三分量。
 - `visibility_result_t`（规划）：卫星 PRN、方位/仰角、可见标记、信号强度。
 - `config_runtime_t`（规划）：整合 `utils_config_t` 与运行时计算选项。
 

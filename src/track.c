@@ -44,6 +44,8 @@ utils_error_t track_sequence_reset(track_sequence_t* sequence)
     return UTILS_ERROR_OK;
 }
 
+static double track_lerp(double a, double b, double ratio) { return a + (b - a) * ratio; }
+
 static utils_error_t track_parse_line(char* line, double* values, size_t expected_columns)
 {
     if (line == NULL || values == NULL)
@@ -139,13 +141,14 @@ utils_error_t track_sequence_load_csv(const char* file_path, track_sequence_t* s
     }
     size_t header_len = strcspn(line, "\r\n");
     line[header_len] = '\0';
-    if (strcmp(line, "time_s,lat_deg,lon_deg,h_m,vn_mps,ve_mps,vu_mps") != 0)
+    if (strcmp(line,
+               "time_s,lat_deg,lon_deg,h_m,pitch_deg,roll_deg,yaw_deg,vn_mps,ve_mps,vu_mps") != 0)
     {
         fclose(fp);
         return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
-    const size_t expected_columns = 7U;
+    const size_t expected_columns = 10U;
     size_t count = 0U;
     while (fgets(line, sizeof(line), fp) != NULL)
     {
@@ -168,12 +171,17 @@ utils_error_t track_sequence_load_csv(const char* file_path, track_sequence_t* s
             return UTILS_ERROR_OUT_OF_RANGE;
         }
 
-        double values[7];
+        double values[10];
         status = track_parse_line(trimmed, values, expected_columns);
         if (status != UTILS_ERROR_OK)
         {
             fclose(fp);
             return status;
+        }
+        if (count > 0U && values[0] <= sequence->points[count - 1U].timestamp.second)
+        {
+            fclose(fp);
+            return UTILS_ERROR_INVALID_ARGUMENT;
         }
 
         track_point_t* point = &sequence->points[count];
@@ -182,9 +190,12 @@ utils_error_t track_sequence_load_csv(const char* file_path, track_sequence_t* s
         point->latitude_deg = values[1];
         point->longitude_deg = values[2];
         point->height_m = values[3];
-        point->velocity_north_mps = values[4];
-        point->velocity_east_mps = values[5];
-        point->velocity_up_mps = values[6];
+        point->pitch_deg = values[4];
+        point->roll_deg = values[5];
+        point->yaw_deg = values[6];
+        point->velocity_north_mps = values[7];
+        point->velocity_east_mps = values[8];
+        point->velocity_up_mps = values[9];
 
         ++count;
         sequence->count = count;
@@ -195,5 +206,72 @@ utils_error_t track_sequence_load_csv(const char* file_path, track_sequence_t* s
     {
         return UTILS_ERROR_NOT_FOUND;
     }
+    return UTILS_ERROR_OK;
+}
+
+utils_error_t track_sequence_sample(const track_sequence_t* sequence, double time_seconds,
+                                    track_point_t* output)
+{
+    if (sequence == NULL || output == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+    if (sequence->points == NULL || sequence->count == 0U)
+    {
+        return UTILS_ERROR_NOT_FOUND;
+    }
+
+    const track_point_t* points = sequence->points;
+    size_t count = sequence->count;
+
+    if (time_seconds <= points[0].timestamp.second)
+    {
+        *output = points[0];
+        output->timestamp.second = time_seconds;
+        return UTILS_ERROR_OK;
+    }
+    if (time_seconds >= points[count - 1U].timestamp.second)
+    {
+        *output = points[count - 1U];
+        output->timestamp.second = time_seconds;
+        return UTILS_ERROR_OK;
+    }
+
+    size_t upper = 1U;
+    while (upper < count && points[upper].timestamp.second < time_seconds)
+    {
+        ++upper;
+    }
+
+    const track_point_t* next = &points[upper];
+    const track_point_t* prev = &points[upper - 1U];
+    double span = next->timestamp.second - prev->timestamp.second;
+    double ratio = 0.0;
+    if (span > 0.0)
+    {
+        ratio = (time_seconds - prev->timestamp.second) / span;
+        if (ratio < 0.0)
+        {
+            ratio = 0.0;
+        }
+        else if (ratio > 1.0)
+        {
+            ratio = 1.0;
+        }
+    }
+
+    *output = *prev;
+    output->timestamp.second = time_seconds;
+    output->latitude_deg = track_lerp(prev->latitude_deg, next->latitude_deg, ratio);
+    output->longitude_deg = track_lerp(prev->longitude_deg, next->longitude_deg, ratio);
+    output->height_m = track_lerp(prev->height_m, next->height_m, ratio);
+    output->pitch_deg = track_lerp(prev->pitch_deg, next->pitch_deg, ratio);
+    output->roll_deg = track_lerp(prev->roll_deg, next->roll_deg, ratio);
+    output->yaw_deg = track_lerp(prev->yaw_deg, next->yaw_deg, ratio);
+    output->velocity_north_mps =
+        track_lerp(prev->velocity_north_mps, next->velocity_north_mps, ratio);
+    output->velocity_east_mps = track_lerp(prev->velocity_east_mps, next->velocity_east_mps, ratio);
+    output->velocity_up_mps = track_lerp(prev->velocity_up_mps, next->velocity_up_mps, ratio);
+
     return UTILS_ERROR_OK;
 }
