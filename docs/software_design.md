@@ -31,7 +31,8 @@
 - **math**（规划中）：向量矩阵运算、坐标变换（LLA/ECEF/ENU）。
 
 ### 3.3 core 模块
-- **nav**：解析 RINEX v3（GPS/北斗）、计算卫星位置；接口 `nav_load_ephemeris`、`nav_propagate_satellite`。
+- **nav**：负责 RINEX v3、GPS/北斗广播星历解析与轨道外推，接口 `nav_load_ephemeris`、`nav_propagate_satellite`。
+  - 新增：按照 ICD 公式从广播星历计算卫星 ECEF 位置/速度，并在计算前完成 UTC↔GPST/BDT 转换；对结果与 SP3(GPST) 轨道作误差比对。
 - **geom**：姿态与坐标变换；接口 `geom_ecef_to_enu`、`geom_apply_attitude`。
 - **visibility**：仰角、遮挡判定；接口 `visibility_eval` 返回可见星集合。
 - **signal**：信号质量估计；接口 `signal_estimate_power`（返回 rx_power_dbm 与质量枚举）、`signal_classify_quality`（依据功率阈值分级）。

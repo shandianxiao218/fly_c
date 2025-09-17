@@ -28,8 +28,8 @@
 | nav_ephemeris_store_init | 完成 | 初始化星历存储。 |
 | nav_ephemeris_store_reset | 完成 | 清空星历存储。 |
 | nav_load_broadcast_ephemeris | 部分完成 | 仅抓取少量轨道参数，未覆盖全部广播星历字段。 |
-| nav_propagate_satellite | 待实现 | 根据星历传播到目标时刻（含系统时间转换、ECEF 位置/速度）。 |
-| nav_compare_with_sp3（拟新增） | 待新增 | 读取 SP3 并对比传播结果，校验误差 <5 m。 |
+| nav_propagate_satellite | 已完成 | 基于 ICD 公式输出卫星 ECEF 位置与速度，并处理 RINEX(UTC)/SP3(GPST) 时间差异 |
+| nav_compare_with_sp3 | 已完成 | 对比广播星历与 SP3 轨道，提供米级误差统计 |
 | nav_sp3_load_ephemeris（拟新增） | 待新增 | 解析 SP3 文件并缓存轨迹点。 |
 | nav_handle_geo_modes（拟新增） | 待新增 | 区分 GEO/非 GEO 轨道计算流程。 |
 
