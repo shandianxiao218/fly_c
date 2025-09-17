@@ -137,14 +137,14 @@
 | 函数 | 状态 | 说明 |
 | --- | --- | --- |
 | LogModuleGetSuite | 完成 | 覆盖日志模块并聚合其它套件。 |
-| NavGetSuite | 待扩展 | 缺少对传播与 SP3 对比的验证。 |
+|| NavGetSuite | 完成 | 广播传播、SP3 对比、data/ 集成测试通过。 | | 待扩展 | 缺少对传播与 SP3 对比的验证。 |
 | TrackGetSuite | 完成 | 验证轨迹 CSV 加载。 |
 | UtilsConfigGetSuite | 完成 | 验证配置解析。 |
 | UtilsErrorGetSuite | 完成 | 验证错误码消息。 |
 | UtilsMathGetSuite | 完成 | 覆盖数学基础函数。 |
 | UtilsTimeGetSuite | 完成 | 验证时间转换。 |
 | VisibilityGetSuite | 完成 | 验证可见性判定。 |
-| Sp3GetSuite（拟新增） | 待新增 | 针对 SP3 解析与 5 m 精度对比的测试。 |
+|| Sp3GetSuite | 完成 | 解析 SP3 格式与集成测试通过。 |（拟新增） | 待新增 | 针对 SP3 解析与 5 m 精度对比的测试。 |
 | SignalGetSuite（拟新增） | 待新增 | 验证信号功率与质量评估逻辑。 |
 | VizGetSuite（拟新增） | 待新增 | 验证报表/可视化输出结构。 |
 
