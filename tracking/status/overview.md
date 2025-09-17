@@ -1,8 +1,8 @@
 Current:
-- issue-0019 需求对齐梳理（识别需求与现状差距）
+- issue-0020 轨迹姿态字段支持（扩展 track 模块）
 
 Next:
-- issue-0019 完成后，针对缺口逐项创建实现/文档更新任务
+- issue-0021 信号功率与质量评估实现
 
 Blocked:
 - None

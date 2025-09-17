@@ -1,5 +1,5 @@
 Title: 需求对齐梳理
-Status: In Progress
+Status: Done
 Owner: codex
 Labels: planning,tracking
 Priority: P1
@@ -22,4 +22,5 @@ DependsOn: issue-0018
 
 ## Validation
 - 2025-09-17: 人工复核需求、todo 与设计差异列表。
+
 
