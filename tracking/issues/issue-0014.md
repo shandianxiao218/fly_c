@@ -1,5 +1,5 @@
 Title: 可见性仰角遮挡逻辑占位
-Status: In Progress
+Status: Done
 Owner: codex
 Labels: core,visibility
 Priority: P1
@@ -23,3 +23,4 @@ DependsOn: issue-0013
 - clang-format -i src/visibility.c tests/visibility_test.c
 - gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude src/*.c -o build/flyc
 - gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -I Cutest tests/*_test.c src/log.c src/nav.c src/track.c src/visibility.c src/utils_config.c src/utils_time.c src/utils_math.c src/utils_error.c Cutest/CuTest.c -o build/tests && build/tests
+- 2025-09-17: 按上述命令执行构建与测试，结果通过
