@@ -62,6 +62,14 @@ static utils_error_t visibility_validate(const visibility_input_t* input,
     {
         return UTILS_ERROR_OUT_OF_RANGE;
     }
+    if (!isfinite(input->elevation_threshold_deg))
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+    if (input->elevation_threshold_deg < 0.0)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
     return UTILS_ERROR_OK;
 }
 
@@ -75,7 +83,11 @@ utils_error_t visibility_eval(const visibility_input_t* input, visibility_output
 
     memset(output->results, 0, sizeof(visibility_result_t) * output->capacity);
     output->count = input->satellite_count;
-    const double elevation_threshold = 5.0;
+    double elevation_threshold = input->elevation_threshold_deg;
+    if (elevation_threshold <= 0.0)
+    {
+        elevation_threshold = VISIBILITY_DEFAULT_ELEVATION_THRESHOLD_DEG;
+    }
     const nav_satellite_state_t* satellites = input->satellites;
     const track_point_t* track = input->track;
     for (size_t i = 0; i < input->satellite_count; ++i)
