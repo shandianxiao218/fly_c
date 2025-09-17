@@ -11,21 +11,42 @@ extern "C"
 {
 #endif
 
-    /**
-     * @brief 广播星历关键参数，暂不包含完整ICD字段。
-     */
+    typedef enum nav_system_t
+    {
+        NAV_SYSTEM_GPS = 0,
+        NAV_SYSTEM_BDS = 1
+    } nav_system_t;
+
     typedef struct nav_ephemeris_t
     {
         int prn;
-        double toe_seconds;
-        double sqrt_a;
+        nav_system_t system;
+        utils_time_point_t epoch;
+        double af0;
+        double af1;
+        double af2;
+        double iode;
+        double crs;
+        double delta_n;
+        double mean_anomaly;
+        double cuc;
         double eccentricity;
+        double cus;
+        double sqrt_a;
+        double toe_seconds;
+        double cic;
+        double omega_zero;
+        double cis;
         double inclination;
+        double crc;
+        double argument_of_perigee;
+        double omega_dot;
+        double idot;
+        int week;
+        double tgd1;
+        double tgd2;
     } nav_ephemeris_t;
 
-    /**
-     * @brief 星历存储结构，用于缓存加载后的导航数据。
-     */
     typedef struct nav_ephemeris_store_t
     {
         nav_ephemeris_t* entries;
@@ -33,9 +54,6 @@ extern "C"
         size_t count;
     } nav_ephemeris_store_t;
 
-    /**
-     * @brief 卫星传播结果，提供 ECEF 位置与速度。
-     */
     typedef struct nav_satellite_state_t
     {
         int prn;
@@ -44,42 +62,29 @@ extern "C"
         double velocity_ecef[3];
     } nav_satellite_state_t;
 
-    /**
-     * @brief 初始化星历存储结构。
-     * @param store 星历存储指针。
-     * @param buffer 外部分配的星历数组。
-     * @param capacity 数组容量。
-     * @return UTILS_ERROR_OK 表示成功，其余值说明参数非法。
-     */
     utils_error_t nav_ephemeris_store_init(nav_ephemeris_store_t* store, nav_ephemeris_t* buffer,
                                            size_t capacity);
 
-    /**
-     * @brief 将星历存储计数复位为零。
-     * @param store 星历存储指针。
-     * @return UTILS_ERROR_OK 表示成功。
-     */
     utils_error_t nav_ephemeris_store_reset(nav_ephemeris_store_t* store);
 
-    /**
-     * @brief 从广播星历文件加载导航数据。
-     * @param file_path RINEX 星历文件路径。
-     * @param store 星历存储目标。
-     * @return UTILS_ERROR_OK 表示成功，若文件不存在返回 UTILS_ERROR_NOT_FOUND。
-     */
     utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_store_t* store);
 
-    /**
-     * @brief 传播指定 PRN 卫星至目标时刻，占位接口。
-     * @param store 星历存储，需包含目标卫星记录。
-     * @param prn 卫星 PRN。
-     * @param target_time 目标时间。
-     * @param state 输出卫星状态。
-     * @return 目前返回 UTILS_ERROR_NOT_IMPLEMENTED，占位用途；参数非法或星历缺失时返回对应错误码。
-     */
     utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int prn,
                                           const utils_time_point_t* target_time,
                                           nav_satellite_state_t* state);
+
+    /**
+     * @brief 使用广播星历求得卫星位置，并与 SP3 位置求欧氏距离。
+     * @param store 星历存储区。
+     * @param prn 卫星 PRN。
+     * @param target_time 目标时刻（UTC）。
+     * @param sp3_file_path SP3 数据路径。
+     * @param distance_m 输出广播与 SP3 位置差的模长（米）。
+     * @return 执行状态码。
+     */
+    utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
+                                       const utils_time_point_t* target_time,
+                                       const char* sp3_file_path, double* distance_m);
 
 #ifdef __cplusplus
 }

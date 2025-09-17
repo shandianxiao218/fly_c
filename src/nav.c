@@ -1,8 +1,21 @@
 #include "nav.h"
+#include "sp3.h"
 
+#include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifndef NAV_PI
+#define NAV_PI 3.14159265358979323846
+#endif
+
+#define NAV_SECONDS_PER_WEEK 604800.0
+#define NAV_HALF_WEEK (NAV_SECONDS_PER_WEEK / 2.0)
+
+static const utils_time_point_t k_nav_gpst_epoch = {1980, 1, 6, 0, 0, 0.0};
+static const utils_time_point_t k_nav_bdt_epoch = {2006, 1, 1, 0, 0, 0.0};
 
 static utils_error_t nav_parse_prn(const char* line, int* prn)
 {
@@ -11,7 +24,8 @@ static utils_error_t nav_parse_prn(const char* line, int* prn)
         return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
-    if (strlen(line) < 3U)
+    size_t length = strlen(line);
+    if (length < 4U)
     {
         return UTILS_ERROR_INVALID_ARGUMENT;
     }
@@ -26,6 +40,7 @@ static utils_error_t nav_parse_prn(const char* line, int* prn)
     {
         return UTILS_ERROR_INVALID_ARGUMENT;
     }
+
     return UTILS_ERROR_OK;
 }
 
@@ -126,11 +141,145 @@ static utils_error_t nav_parse_line_values(const char* line, size_t expected, do
         {
             return UTILS_ERROR_INVALID_ARGUMENT;
         }
+
         values[i] = value;
         offset += field_width;
     }
 
     return UTILS_ERROR_OK;
+}
+
+static const nav_ephemeris_t* nav_find_ephemeris(const nav_ephemeris_store_t* store, int prn)
+{
+    if (store == NULL || store->entries == NULL)
+    {
+        return NULL;
+    }
+
+    for (size_t i = 0; i < store->count; ++i)
+    {
+        if (store->entries[i].prn == prn)
+        {
+            return &store->entries[i];
+        }
+    }
+    return NULL;
+}
+
+static utils_time_system_t nav_resolve_time_system(nav_system_t system)
+{
+    return (system == NAV_SYSTEM_BDS) ? UTILS_TIME_SYSTEM_BDT : UTILS_TIME_SYSTEM_GPST;
+}
+
+static const utils_time_point_t* nav_resolve_epoch(nav_system_t system)
+{
+    return (system == NAV_SYSTEM_BDS) ? &k_nav_bdt_epoch : &k_nav_gpst_epoch;
+}
+
+static double nav_gravitational_constant(nav_system_t system)
+{
+    return (system == NAV_SYSTEM_BDS) ? 3.986004418e14 : 3.986005000e14;
+}
+
+static double nav_earth_rotation_rate(nav_system_t system)
+{
+    return (system == NAV_SYSTEM_BDS) ? 7.292115000e-5 : 7.2921151467e-5;
+}
+
+static int64_t nav_date_to_jdn(int year, int month, int day)
+{
+    int a = (14 - month) / 12;
+    int y = year + 4800 - a;
+    int m = month + 12 * a - 3;
+    int64_t jdn = (int64_t)day + (int64_t)((153 * m + 2) / 5) + (int64_t)(365 * y) +
+                  (int64_t)(y / 4) - (int64_t)(y / 100) + (int64_t)(y / 400) - 32045;
+    return jdn;
+}
+
+static double nav_seconds_of_day(const utils_time_point_t* point)
+{
+    return ((double)point->hour * 60.0 + (double)point->minute) * 60.0 + point->second;
+}
+
+static double nav_seconds_since_epoch(const utils_time_point_t* point, nav_system_t system)
+{
+    const utils_time_point_t* epoch = nav_resolve_epoch(system);
+    int64_t jdn_point = nav_date_to_jdn(point->year, point->month, point->day);
+    int64_t jdn_epoch = nav_date_to_jdn(epoch->year, epoch->month, epoch->day);
+    double day_diff = (double)(jdn_point - jdn_epoch);
+    return day_diff * 86400.0 + nav_seconds_of_day(point) - nav_seconds_of_day(epoch);
+}
+
+static double nav_wrap_time(double tk)
+{
+    while (tk > NAV_HALF_WEEK)
+    {
+        tk -= NAV_SECONDS_PER_WEEK;
+    }
+    while (tk < -NAV_HALF_WEEK)
+    {
+        tk += NAV_SECONDS_PER_WEEK;
+    }
+    return tk;
+}
+
+static double nav_solve_kepler(double mean_anomaly, double eccentricity)
+{
+    double eccentric = mean_anomaly;
+    for (int i = 0; i < 15; ++i)
+    {
+        double sin_e = sin(eccentric);
+        double cos_e = cos(eccentric);
+        double delta =
+            (eccentric - eccentricity * sin_e - mean_anomaly) / (1.0 - eccentricity * cos_e);
+        eccentric -= delta;
+        if (fabs(delta) < 1e-12)
+        {
+            break;
+        }
+    }
+    return eccentric;
+}
+
+static void nav_compute_position(const nav_ephemeris_t* eph, double tk, double mu,
+                                 double earth_rate, double position[3])
+{
+    double a = eph->sqrt_a * eph->sqrt_a;
+    double n0 = sqrt(mu / (a * a * a));
+    double n = n0 + eph->delta_n;
+    double mean_anomaly = eph->mean_anomaly + n * tk;
+    double eccentric_anomaly = nav_solve_kepler(mean_anomaly, eph->eccentricity);
+
+    double sin_e = sin(eccentric_anomaly);
+    double cos_e = cos(eccentric_anomaly);
+    double sqrt_one_minus_e2 = sqrt(1.0 - eph->eccentricity * eph->eccentricity);
+    double true_anomaly = atan2(sqrt_one_minus_e2 * sin_e, cos_e - eph->eccentricity);
+
+    double argument_of_latitude = true_anomaly + eph->argument_of_perigee;
+    double sin2u = sin(2.0 * argument_of_latitude);
+    double cos2u = cos(2.0 * argument_of_latitude);
+
+    double du = eph->cuc * cos2u + eph->cus * sin2u;
+    double dr = eph->crc * cos2u + eph->crs * sin2u;
+    double di = eph->cic * cos2u + eph->cis * sin2u;
+
+    double u = argument_of_latitude + du;
+    double r = a * (1.0 - eph->eccentricity * cos_e) + dr;
+    double inclination = eph->inclination + di + eph->idot * tk;
+
+    double x_orb = r * cos(u);
+    double y_orb = r * sin(u);
+
+    double omega =
+        eph->omega_zero + (eph->omega_dot - earth_rate) * tk - earth_rate * eph->toe_seconds;
+    double cos_omega = cos(omega);
+    double sin_omega = sin(omega);
+    double cos_i = cos(inclination);
+    double sin_i = sin(inclination);
+
+    position[0] = x_orb * cos_omega - y_orb * cos_i * sin_omega;
+    position[1] = x_orb * sin_omega + y_orb * cos_i * cos_omega;
+    position[2] = y_orb * sin_i;
 }
 
 utils_error_t nav_ephemeris_store_init(nav_ephemeris_store_t* store, nav_ephemeris_t* buffer,
@@ -224,6 +373,8 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
         }
 
         nav_ephemeris_t* eph = &store->entries[store->count];
+        memset(eph, 0, sizeof(*eph));
+
         int prn = 0;
         utils_error_t status = nav_parse_prn(record[0], &prn);
         if (status != UTILS_ERROR_OK)
@@ -232,32 +383,104 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
             return status;
         }
 
-        double line_values[4];
-        status = nav_parse_line_values(record[2], 4, line_values);
-        if (status != UTILS_ERROR_OK)
-        {
-            fclose(fp);
-            return status;
-        }
-        eph->eccentricity = line_values[1];
-        eph->sqrt_a = line_values[3];
-
-        status = nav_parse_line_values(record[3], 4, line_values);
-        if (status != UTILS_ERROR_OK)
-        {
-            fclose(fp);
-            return status;
-        }
-        eph->toe_seconds = line_values[0];
-
-        status = nav_parse_line_values(record[4], 4, line_values);
-        if (status != UTILS_ERROR_OK)
-        {
-            fclose(fp);
-            return status;
-        }
-        eph->inclination = line_values[0];
         eph->prn = prn;
+        eph->system = (record[0][0] == 'C') ? NAV_SYSTEM_BDS : NAV_SYSTEM_GPS;
+
+        char header_line[256];
+        strncpy(header_line, record[0], sizeof(header_line) - 1);
+        header_line[sizeof(header_line) - 1] = '\0';
+        nav_replace_d_with_e(header_line);
+
+        int year = 0;
+        int month = 0;
+        int day = 0;
+        int hour = 0;
+        int minute = 0;
+        double second = 0.0;
+        double af0 = 0.0;
+        double af1 = 0.0;
+        double af2 = 0.0;
+        if (sscanf(header_line + 3, "%d %d %d %d %d %lf %lf %lf %lf", &year, &month, &day, &hour,
+                   &minute, &second, &af0, &af1, &af2) != 9)
+        {
+            fclose(fp);
+            return UTILS_ERROR_INVALID_ARGUMENT;
+        }
+        eph->epoch.year = year;
+        eph->epoch.month = month;
+        eph->epoch.day = day;
+        eph->epoch.hour = hour;
+        eph->epoch.minute = minute;
+        eph->epoch.second = second;
+        eph->af0 = af0;
+        eph->af1 = af1;
+        eph->af2 = af2;
+
+        double values[4];
+
+        status = nav_parse_line_values(record[1], 4, values);
+        if (status != UTILS_ERROR_OK)
+        {
+            fclose(fp);
+            return status;
+        }
+        eph->iode = values[0];
+        eph->crs = values[1];
+        eph->delta_n = values[2] * NAV_PI;
+        eph->mean_anomaly = values[3] * NAV_PI;
+
+        status = nav_parse_line_values(record[2], 4, values);
+        if (status != UTILS_ERROR_OK)
+        {
+            fclose(fp);
+            return status;
+        }
+        eph->cuc = values[0];
+        eph->eccentricity = values[1];
+        eph->cus = values[2];
+        eph->sqrt_a = values[3];
+
+        status = nav_parse_line_values(record[3], 4, values);
+        if (status != UTILS_ERROR_OK)
+        {
+            fclose(fp);
+            return status;
+        }
+        eph->toe_seconds = values[0];
+        eph->cic = values[1];
+        eph->omega_zero = values[2] * NAV_PI;
+        eph->cis = values[3];
+
+        status = nav_parse_line_values(record[4], 4, values);
+        if (status != UTILS_ERROR_OK)
+        {
+            fclose(fp);
+            return status;
+        }
+        eph->inclination = values[0] * NAV_PI;
+        eph->crc = values[1];
+        eph->argument_of_perigee = values[2] * NAV_PI;
+        eph->omega_dot = values[3] * NAV_PI;
+
+        status = nav_parse_line_values(record[5], 4, values);
+        if (status != UTILS_ERROR_OK)
+        {
+            fclose(fp);
+            return status;
+        }
+        eph->idot = values[0] * NAV_PI;
+        eph->week = (int)llround(values[2]);
+
+        status = nav_parse_line_values(record[6], 4, values);
+        if (status == UTILS_ERROR_OK)
+        {
+            eph->tgd1 = values[2];
+        }
+        status = nav_parse_line_values(record[7], 4, values);
+        if (status == UTILS_ERROR_OK)
+        {
+            eph->tgd2 = values[0];
+        }
 
         ++store->count;
     }
@@ -280,25 +503,97 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
         return UTILS_ERROR_NOT_FOUND;
     }
 
-    const nav_ephemeris_t* match = NULL;
-    for (size_t i = 0; i < store->count; ++i)
-    {
-        if (store->entries[i].prn == prn)
-        {
-            match = &store->entries[i];
-            break;
-        }
-    }
-
-    if (match == NULL)
+    const nav_ephemeris_t* eph = nav_find_ephemeris(store, prn);
+    if (eph == NULL)
     {
         nav_zero_state(state);
         return UTILS_ERROR_NOT_FOUND;
     }
 
+    if (eph->sqrt_a <= 0.0)
+    {
+        nav_zero_state(state);
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+
+    utils_time_context_t ctx;
+    utils_time_context_init(&ctx);
+
+    utils_time_point_t system_time;
+    utils_error_t status =
+        utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC, nav_resolve_time_system(eph->system),
+                           &ctx, &system_time);
+    if (status != UTILS_ERROR_OK)
+    {
+        nav_zero_state(state);
+        return status;
+    }
+
+    double t_abs = nav_seconds_since_epoch(&system_time, eph->system);
+    double t_week = fmod(t_abs, NAV_SECONDS_PER_WEEK);
+    if (t_week < 0.0)
+    {
+        t_week += NAV_SECONDS_PER_WEEK;
+    }
+    double tk = nav_wrap_time(t_week - eph->toe_seconds);
+
+    double mu = nav_gravitational_constant(eph->system);
+    double earth_rate = nav_earth_rotation_rate(eph->system);
+
+    double position[3];
+    nav_compute_position(eph, tk, mu, earth_rate, position);
+
+    double dt = 1.0;
+    double forward[3];
+    double backward[3];
+    nav_compute_position(eph, tk + dt, mu, earth_rate, forward);
+    nav_compute_position(eph, tk - dt, mu, earth_rate, backward);
+
     nav_zero_state(state);
     state->prn = prn;
     state->epoch = *target_time;
-    (void)match;
-    return UTILS_ERROR_NOT_IMPLEMENTED;
+    for (int i = 0; i < 3; ++i)
+    {
+        state->position_ecef[i] = position[i];
+        state->velocity_ecef[i] = (forward[i] - backward[i]) / (2.0 * dt);
+    }
+
+    return UTILS_ERROR_OK;
+}
+
+utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
+                                   const utils_time_point_t* target_time, const char* sp3_file_path,
+                                   double* distance_m)
+{
+    if (store == NULL || target_time == NULL || sp3_file_path == NULL || distance_m == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+
+    const nav_ephemeris_t* eph = nav_find_ephemeris(store, prn);
+    if (eph == NULL)
+    {
+        return UTILS_ERROR_NOT_FOUND;
+    }
+
+    nav_satellite_state_t state;
+    utils_error_t status = nav_propagate_satellite(store, prn, target_time, &state);
+    if (status != UTILS_ERROR_OK)
+    {
+        return status;
+    }
+
+    double sp3_position[3];
+    status = sp3_find_position(sp3_file_path, eph->system, prn, target_time, sp3_position);
+    if (status != UTILS_ERROR_OK)
+    {
+        return status;
+    }
+
+    double dx = state.position_ecef[0] - sp3_position[0];
+    double dy = state.position_ecef[1] - sp3_position[1];
+    double dz = state.position_ecef[2] - sp3_position[2];
+    *distance_m = sqrt(dx * dx + dy * dy + dz * dz);
+
+    return UTILS_ERROR_OK;
 }
