@@ -17,6 +17,9 @@
 static const utils_time_point_t k_nav_gpst_epoch = {1980, 1, 6, 0, 0, 0.0};
 static const utils_time_point_t k_nav_bdt_epoch = {2006, 1, 1, 0, 0, 0.0};
 
+/* 前向声明：时间包装到 ±半周内 */
+static double nav_wrap_time(double tk);
+
 static utils_error_t nav_parse_prn(const char* line, int* prn)
 {
     if (line == NULL || prn == NULL)
@@ -149,7 +152,7 @@ static utils_error_t nav_parse_line_values(const char* line, size_t expected, do
     return UTILS_ERROR_OK;
 }
 
-static const nav_ephemeris_t* nav_find_ephemeris(const nav_ephemeris_store_t* store, int prn)
+static const nav_ephemeris_t* nav_find_first(const nav_ephemeris_store_t* store, int prn)
 {
     if (store == NULL || store->entries == NULL)
     {
@@ -164,6 +167,34 @@ static const nav_ephemeris_t* nav_find_ephemeris(const nav_ephemeris_store_t* st
         }
     }
     return NULL;
+}
+
+/* 根据“周内秒”选择最接近 toe 的广播星历块。*/
+static const nav_ephemeris_t* nav_find_best_by_tow(const nav_ephemeris_store_t* store, int prn,
+                                                   double t_week)
+{
+    if (store == NULL || store->entries == NULL)
+    {
+        return NULL;
+    }
+    const nav_ephemeris_t* best = NULL;
+    double best_abs = 0.0;
+    for (size_t i = 0; i < store->count; ++i)
+    {
+        const nav_ephemeris_t* eph = &store->entries[i];
+        if (eph->prn != prn)
+        {
+            continue;
+        }
+        double dt = nav_wrap_time(t_week - eph->toe_seconds);
+        double adt = fabs(dt);
+        if (best == NULL || adt < best_abs)
+        {
+            best = eph;
+            best_abs = adt;
+        }
+    }
+    return best;
 }
 
 static utils_time_system_t nav_resolve_time_system(nav_system_t system)
@@ -426,8 +457,8 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
         }
         eph->iode = values[0];
         eph->crs = values[1];
-        eph->delta_n = values[2] * NAV_PI;
-        eph->mean_anomaly = values[3] * NAV_PI;
+        eph->delta_n = values[2];
+        eph->mean_anomaly = values[3];
 
         status = nav_parse_line_values(record[2], 4, values);
         if (status != UTILS_ERROR_OK)
@@ -448,7 +479,7 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
         }
         eph->toe_seconds = values[0];
         eph->cic = values[1];
-        eph->omega_zero = values[2] * NAV_PI;
+        eph->omega_zero = values[2];
         eph->cis = values[3];
 
         status = nav_parse_line_values(record[4], 4, values);
@@ -457,10 +488,10 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
             fclose(fp);
             return status;
         }
-        eph->inclination = values[0] * NAV_PI;
+        eph->inclination = values[0];
         eph->crc = values[1];
-        eph->argument_of_perigee = values[2] * NAV_PI;
-        eph->omega_dot = values[3] * NAV_PI;
+        eph->argument_of_perigee = values[2];
+        eph->omega_dot = values[3];
 
         status = nav_parse_line_values(record[5], 4, values);
         if (status != UTILS_ERROR_OK)
@@ -468,8 +499,8 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
             fclose(fp);
             return status;
         }
-        eph->idot = values[0] * NAV_PI;
-        eph->week = (int)llround(values[2]);
+        eph->idot = values[0];
+        eph->week = 0;
 
         status = nav_parse_line_values(record[6], 4, values);
         if (status == UTILS_ERROR_OK)
@@ -503,14 +534,14 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
         return UTILS_ERROR_NOT_FOUND;
     }
 
-    const nav_ephemeris_t* eph = nav_find_ephemeris(store, prn);
-    if (eph == NULL)
+    const nav_ephemeris_t* first = nav_find_first(store, prn);
+    if (first == NULL)
     {
         nav_zero_state(state);
         return UTILS_ERROR_NOT_FOUND;
     }
 
-    if (eph->sqrt_a <= 0.0)
+    if (first->sqrt_a <= 0.0)
     {
         nav_zero_state(state);
         return UTILS_ERROR_INVALID_ARGUMENT;
@@ -521,19 +552,25 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
 
     utils_time_point_t system_time;
     utils_error_t status =
-        utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC, nav_resolve_time_system(eph->system),
-                           &ctx, &system_time);
+        utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC,
+                           nav_resolve_time_system(first->system), &ctx, &system_time);
     if (status != UTILS_ERROR_OK)
     {
         nav_zero_state(state);
         return status;
     }
 
-    double t_abs = nav_seconds_since_epoch(&system_time, eph->system);
+    double t_abs = nav_seconds_since_epoch(&system_time, first->system);
     double t_week = fmod(t_abs, NAV_SECONDS_PER_WEEK);
     if (t_week < 0.0)
     {
         t_week += NAV_SECONDS_PER_WEEK;
+    }
+    const nav_ephemeris_t* eph = nav_find_best_by_tow(store, prn, t_week);
+    if (eph == NULL)
+    {
+        nav_zero_state(state);
+        return UTILS_ERROR_NOT_FOUND;
     }
     double tk = nav_wrap_time(t_week - eph->toe_seconds);
 
@@ -570,7 +607,7 @@ utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
         return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
-    const nav_ephemeris_t* eph = nav_find_ephemeris(store, prn);
+    const nav_ephemeris_t* eph = nav_find_first(store, prn);
     if (eph == NULL)
     {
         return UTILS_ERROR_NOT_FOUND;
