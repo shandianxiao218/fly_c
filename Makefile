@@ -9,7 +9,7 @@ TEST_FILES := $(wildcard $(TEST_DIR)/*_test.c)
 TEST_SRC_FILES := $(filter-out $(SRC_DIR)/main.c,$(SRC_FILES))
 HEADER_FILES := $(wildcard include/*.h) $(wildcard include/*/*.h)
 
-.PHONY: all clean tests format tools
+.PHONY: all clean tests format tools docs
 
 all: $(BUILD_DIR)/flyc
 
@@ -35,3 +35,11 @@ format:
 
 tests: $(BUILD_DIR)/tests
 	$(BUILD_DIR)/tests
+
+docs:
+	@sh -c 'if command -v doxygen >/dev/null 2>&1; then \
+		echo "[docs] generating API docs into docs/api ..."; \
+		doxygen Doxyfile; \
+	else \
+		echo "[docs] doxygen not found; skipping docs."; \
+	fi'

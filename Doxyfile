@@ -1,0 +1,30 @@
+# Doxygen configuration for fly_c
+PROJECT_NAME           = "fly_c"
+PROJECT_BRIEF          = "Lightweight C tooling with navigation reference data"
+OUTPUT_DIRECTORY       = docs/api
+CREATE_SUBDIRS         = NO
+OUTPUT_LANGUAGE        = Chinese
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_LOCAL_METHODS  = YES
+INLINE_SOURCES         = NO
+SOURCE_BROWSER         = NO
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+QUIET                  = NO
+WARN_IF_UNDOCUMENTED   = NO
+WARN_LOGFILE           = build/doxygen-warnings.log
+INPUT                  = include src
+FILE_PATTERNS          = *.h *.c
+RECURSIVE              = YES
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = NO
+TAB_SIZE               = 4
+JAVADOC_AUTOBRIEF      = YES
+MULTILINE_CPP_IS_BRIEF = YES
+ALIASES                = "file=\\par 文件: "
+USE_MDFILE_AS_MAINPAGE = 
