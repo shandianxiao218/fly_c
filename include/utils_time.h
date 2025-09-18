@@ -1,3 +1,7 @@
+/**
+ * @file utils_time.h
+ * @brief 时间系统（UTC/GPST/BDT）转换与闰秒处理。
+ */
 #ifndef UTILS_TIME_H
 #define UTILS_TIME_H
 
@@ -9,17 +13,17 @@ extern "C"
 #endif
 
     /**
-     * @brief Time system identifiers supported by conversion utilities.
+     * @brief 支持的时间系统标识。
      */
     typedef enum utils_time_system_t
     {
-        UTILS_TIME_SYSTEM_UTC = 0,
-        UTILS_TIME_SYSTEM_GPST = 1,
-        UTILS_TIME_SYSTEM_BDT = 2
+        UTILS_TIME_SYSTEM_UTC = 0,  /**< 协调世界时 */
+        UTILS_TIME_SYSTEM_GPST = 1, /**< GPS 时间 */
+        UTILS_TIME_SYSTEM_BDT = 2   /**< 北斗时间 */
     } utils_time_system_t;
 
     /**
-     * @brief Calendar based timestamp with fractional seconds resolution.
+     * @brief 日历时间戳（支持小数秒）。
      */
     typedef struct utils_time_point_t
     {
@@ -32,38 +36,38 @@ extern "C"
     } utils_time_point_t;
 
     /**
-     * @brief Configuration options for time conversion behaviour.
+     * @brief 时间转换上下文配置。
      */
     typedef struct utils_time_context_t
     {
-        int override_leap_seconds;
-        int gpst_minus_bdt;
+        int override_leap_seconds; /**< 覆盖 GPST-UTC 闰秒（<0 表示自动查表） */
+        int gpst_minus_bdt;        /**< GPST-BDT 差值（秒），<=0 表示默认 14 */
     } utils_time_context_t;
 
     /**
-     * @brief Initialize a time conversion context with default parameters.
-     * @param ctx Pointer to the context structure to initialize.
+     * @brief 初始化时间转换上下文为默认参数。
+     * @param ctx 上下文指针。
      */
     void utils_time_context_init(utils_time_context_t* ctx);
 
     /**
-     * @brief Obtain leap seconds for a UTC instant.
-     * @param utc_time Input UTC time.
-     * @param ctx Optional context, NULL uses defaults.
-     * @param leap_seconds Output leap seconds between GPST and UTC.
-     * @return UTILS_ERROR_OK 表示成功，其余见 utils_error_t。
+     * @brief 获取指定 UTC 时刻的 GPST-UTC 闰秒数。
+     * @param utc_time UTC 时间。
+     * @param ctx 可选上下文（NULL 表示默认）。
+     * @param leap_seconds 输出闰秒。
+     * @return UTILS_ERROR_OK 或错误码。
      */
     utils_error_t utils_time_get_leap_seconds(const utils_time_point_t* utc_time,
                                               const utils_time_context_t* ctx, int* leap_seconds);
 
     /**
-     * @brief Convert a time point between supported time systems.
-     * @param src Source time value.
-     * @param src_system Time system of the source value.
-     * @param dst_system Desired time system for the result.
-     * @param ctx Optional conversion context, NULL uses defaults.
-     * @param dst Output container for the converted time.
-     * @return UTILS_ERROR_OK 表示成功，其余见 utils_error_t。
+     * @brief 在不同时间系统之间转换。
+     * @param src 源时间值。
+     * @param src_system 源时间系统。
+     * @param dst_system 目标时间系统。
+     * @param ctx 可选上下文（NULL 表示默认）。
+     * @param dst 输出目标时间。
+     * @return UTILS_ERROR_OK 或错误码。
      */
     utils_error_t utils_time_convert(const utils_time_point_t* src, utils_time_system_t src_system,
                                      utils_time_system_t dst_system,
@@ -74,3 +78,4 @@ extern "C"
 #endif
 
 #endif
+

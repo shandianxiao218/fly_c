@@ -1,3 +1,7 @@
+/**
+ * @file nav.h
+ * @brief 广播星历加载与传播、SP3 对比、轨道类型判定接口。
+ */
 #ifndef NAV_H
 #define NAV_H
 
@@ -11,12 +15,18 @@ extern "C"
 {
 #endif
 
+    /**
+     * @brief 导航系统标识。
+     */
     typedef enum nav_system_t
     {
         NAV_SYSTEM_GPS = 0,
         NAV_SYSTEM_BDS = 1
     } nav_system_t;
 
+    /**
+     * @brief 广播星历条目（按 RINEX 字段存储）。
+     */
     typedef struct nav_ephemeris_t
     {
         int prn;
@@ -47,6 +57,9 @@ extern "C"
         double tgd2;
     } nav_ephemeris_t;
 
+    /**
+     * @brief 星历存储容器。
+     */
     typedef struct nav_ephemeris_store_t
     {
         nav_ephemeris_t* entries;
@@ -54,6 +67,9 @@ extern "C"
         size_t count;
     } nav_ephemeris_store_t;
 
+    /**
+     * @brief 卫星状态（ECEF 位置/速度，UTC 时标）。
+     */
     typedef struct nav_satellite_state_t
     {
         int prn;
@@ -63,7 +79,7 @@ extern "C"
     } nav_satellite_state_t;
 
     /**
-     * @brief BDS/GNSS orbit type classification for ephemeris.
+     * @brief BDS/GNSS 轨道类型。
      */
     typedef enum nav_orbit_type_t
     {
@@ -112,15 +128,13 @@ extern "C"
                                           const utils_time_point_t* target_time,
                                           nav_satellite_state_t* state);
 
-    /* 说明：为保持接口简洁，nav_propagate_satellite2 已移除，统一使用 nav_propagate_satellite。*/
-
     /**
-     * @brief 使用广播星历求得卫星位置，并与 SP3 位置求欧氏距离。
-     * @param store 星历存储区。
+     * @brief 使用广播星历传播位置，并与 SP3 位置做欧氏距离对比。
+     * @param store 星历存储。
      * @param prn 卫星 PRN。
      * @param target_time 目标时刻（UTC）。
-     * @param sp3_file_path SP3 数据路径。
-     * @param distance_m 输出广播与 SP3 位置差的模长（米）。
+     * @param sp3_file_path SP3 文件路径。
+     * @param distance_m 输出传播与 SP3 的位置差（米）。
      * @return 执行状态码。
      */
     utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
@@ -128,10 +142,9 @@ extern "C"
                                        const char* sp3_file_path, double* distance_m);
 
     /**
-     * @brief Classify orbit type (MEO/IGSO/GEO) from broadcast ephemeris.
-     *        For non-BDS systems, returns NAV_ORBIT_MEO.
-     * @param eph Pointer to ephemeris entry.
-     * @return Orbit type classification.
+     * @brief 从广播星历判定轨道类型（MEO/IGSO/GEO），非 BDS 系统一律返回 MEO。
+     * @param eph 星历条目。
+     * @return 轨道类型枚举。
      */
     nav_orbit_type_t nav_detect_orbit_type(const nav_ephemeris_t* eph);
 
@@ -140,3 +153,4 @@ extern "C"
 #endif
 
 #endif
+
