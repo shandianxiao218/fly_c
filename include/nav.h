@@ -72,29 +72,47 @@ extern "C"
         NAV_ORBIT_GEO = 2
     } nav_orbit_type_t;
 
+    /**
+     * @brief 初始化星历存储区。
+     * @param store 存储结构指针。
+     * @param buffer 外部分配的星历数组。
+     * @param capacity 数组容量（元素个数）。
+     * @return UTILS_ERROR_OK 表示成功；参数非法返回 UTILS_ERROR_INVALID_ARGUMENT。
+     */
     utils_error_t nav_ephemeris_store_init(nav_ephemeris_store_t* store, nav_ephemeris_t* buffer,
                                            size_t capacity);
 
+    /**
+     * @brief 清空存储中的星历条目。
+     * @param store 存储结构指针。
+     * @return UTILS_ERROR_OK 表示成功；参数非法返回 UTILS_ERROR_INVALID_ARGUMENT。
+     */
     utils_error_t nav_ephemeris_store_reset(nav_ephemeris_store_t* store);
 
+    /**
+     * @brief 从 RINEX 导航文件加载广播星历。
+     * @param file_path RINEX 导航文件路径（UTF-8）。
+     * @param store 目标存储。
+     * @return UTILS_ERROR_OK 表示成功；
+     *         UTILS_ERROR_NOT_FOUND 文件缺失；
+     *         UTILS_ERROR_INVALID_ARGUMENT 格式错误或参数非法；
+     *         UTILS_ERROR_OUT_OF_RANGE 容量不足。
+     */
     utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_store_t* store);
 
+    /**
+     * @brief 传播指定 PRN 的卫星至目标 UTC 时刻，输出 ECEF 位置/速度。
+     * @param store 星历存储。
+     * @param prn 卫星 PRN（在各自系统命名空间内）。
+     * @param target_time 目标时刻（UTC）。
+     * @param state 输出状态（位置/速度）。
+     * @return UTILS_ERROR_OK 表示成功；未找到返回 UTILS_ERROR_NOT_FOUND；参数非法返回错误码。
+     */
     utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int prn,
                                           const utils_time_point_t* target_time,
                                           nav_satellite_state_t* state);
 
-    /**
-     * @brief Propagate a satellite state for a specific navigation system.
-     * @param store Ephemeris store.
-     * @param system Navigation system (GPS/BDS).
-     * @param prn Satellite PRN within the system namespace.
-     * @param target_time Target time in UTC.
-     * @param state Output state (ECEF position/velocity at target_time).
-     * @return UTILS_ERROR_OK on success; error code otherwise.
-     */
-    utils_error_t nav_propagate_satellite2(const nav_ephemeris_store_t* store, nav_system_t system,
-                                           int prn, const utils_time_point_t* target_time,
-                                           nav_satellite_state_t* state);
+    /* 说明：为保持接口简洁，nav_propagate_satellite2 已移除，统一使用 nav_propagate_satellite。*/
 
     /**
      * @brief 使用广播星历求得卫星位置，并与 SP3 位置求欧氏距离。
