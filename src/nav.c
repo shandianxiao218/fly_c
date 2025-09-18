@@ -344,8 +344,9 @@ static double nav_earth_rotation_rate(nav_system_t system)
 /*
  * 轨道类型判定：
  * - 以半长轴区分 MEO (~26,560 km) 与 IGSO/GEO (~42,164 km)
- * - 以倾角区分
- * GEO（接近 0°）与 IGSO（约 55°）
+ * -
+ * 以倾角区分 GEO（接近 0°）与 IGSO（约 55°）
+ *
  * 数值来源：系统常识与公开资料，阈值取宽松范围确保鲁棒性。
 
  */
@@ -481,6 +482,19 @@ static void nav_compute_position(const nav_ephemeris_t* eph, double tk, double m
     position[0] = x_orb * cos_omega - y_orb * cos_i * sin_omega;
     position[1] = x_orb * sin_omega + y_orb * cos_i * cos_omega;
     position[2] = y_orb * sin_i;
+}
+
+/*
+ * BDS 专用分支（占位）：后续可在 GEO/IGSO 模式下引入更精细的项。
+ *
+ * 当前实现复用通用公式，确保数值一致性与测试稳定。
+ */
+static void nav_compute_position_bds(const nav_ephemeris_t* eph, double tk, double mu,
+                                     double earth_rate, nav_orbit_type_t orbit_type,
+                                     double position[3])
+{
+    (void)orbit_type; /* 预留后续使用 */
+    nav_compute_position(eph, tk, mu, earth_rate, position);
 }
 
 utils_error_t nav_ephemeris_store_init(nav_ephemeris_store_t* store, nav_ephemeris_t* buffer,
@@ -748,7 +762,15 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
     double earth_rate = nav_earth_rotation_rate(eph->system);
 
     double position[3];
-    nav_compute_position(eph, tk, mu, earth_rate, position);
+    if (eph->system == NAV_SYSTEM_BDS)
+    {
+        nav_orbit_type_t type = nav_detect_orbit_type(eph);
+        nav_compute_position_bds(eph, tk, mu, earth_rate, type, position);
+    }
+    else
+    {
+        nav_compute_position(eph, tk, mu, earth_rate, position);
+    }
 
     double dt = 1.0;
     double forward[3];
