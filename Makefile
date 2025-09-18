@@ -5,6 +5,8 @@ SRC_DIR := src
 TEST_DIR := tests
 SRC_FILES := $(wildcard $(SRC_DIR)/*.c) $(wildcard $(SRC_DIR)/*/*.c)
 TEST_FILES := $(wildcard $(TEST_DIR)/*_test.c)
+# 测试编译需排除 src/main.c，避免与 CuTest 的 main 冲突
+TEST_SRC_FILES := $(filter-out $(SRC_DIR)/main.c,$(SRC_FILES))
 HEADER_FILES := $(wildcard include/*.h) $(wildcard include/*/*.h)
 
 .PHONY: all clean tests format
@@ -17,8 +19,8 @@ $(BUILD_DIR):
 $(BUILD_DIR)/flyc: $(SRC_FILES) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(SRC_FILES) -o $@
 
-$(BUILD_DIR)/tests: $(SRC_FILES) $(TEST_FILES) | $(BUILD_DIR)
-	$(CC) $(CFLAGS) -I Cutest $(TEST_FILES) Cutest/CuTest.c $(SRC_FILES) -o $@
+$(BUILD_DIR)/tests: $(TEST_SRC_FILES) $(TEST_FILES) | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -I Cutest $(TEST_FILES) Cutest/CuTest.c $(TEST_SRC_FILES) -o $@
 
 clean:
 	rm -rf $(BUILD_DIR)
