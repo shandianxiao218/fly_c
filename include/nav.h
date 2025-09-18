@@ -128,6 +128,9 @@ extern "C"
                                           const utils_time_point_t* target_time,
                                           nav_satellite_state_t* state);
 
+    /* 说明：已合并原 nav_propagate_satellite2 功能到 nav_propagate_satellite。
+     * 约定：传入负 PRN 表示强制使用 BDS，PRN 取绝对值。*/
+
     /**
      * @brief 使用广播星历传播位置，并与 SP3 位置做欧氏距离对比。
      * @param store 星历存储。
@@ -153,4 +156,3 @@ extern "C"
 #endif
 
 #endif
-

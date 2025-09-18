@@ -812,7 +812,41 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
         return UTILS_ERROR_NOT_FOUND;
     }
 
-    const nav_ephemeris_t* first = nav_find_first(store, prn);
+    /* 负 PRN 表示强制选择 BDS 系统；正 PRN 维持自动选择（可能存在同号跨系统歧义） */
+    int force_bds = 0;
+    if (prn < 0)
+    {
+        force_bds = 1;
+        prn = -prn;
+    }
+
+    const nav_ephemeris_t* first = NULL;
+    if (force_bds)
+    {
+        first = nav_find_first_system(store, NAV_SYSTEM_BDS, prn);
+    }
+    else
+    {
+        const nav_ephemeris_t* first_g = nav_find_first_system(store, NAV_SYSTEM_GPS, prn);
+        const nav_ephemeris_t* first_c = nav_find_first_system(store, NAV_SYSTEM_BDS, prn);
+        if (first_g != NULL && first_c != NULL)
+        {
+            /* 跨系统同号：默认优先 GPS（如需 BDS 请传入负 PRN） */
+            first = first_g;
+        }
+        else if (first_g != NULL)
+        {
+            first = first_g;
+        }
+        else if (first_c != NULL)
+        {
+            first = first_c;
+        }
+        else
+        {
+            first = NULL;
+        }
+    }
     if (first == NULL)
     {
         nav_zero_state(state);
@@ -829,9 +863,9 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
     utils_time_context_init(&ctx);
 
     utils_time_point_t system_time;
-    utils_error_t status =
-        utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC,
-                           nav_resolve_time_system(first->system), &ctx, &system_time);
+    utils_error_t status = utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC,
+                                              nav_resolve_time_system(first->system), &ctx,
+                                              &system_time);
     if (status != UTILS_ERROR_OK)
     {
         nav_zero_state(state);
@@ -844,7 +878,21 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
     {
         t_week += NAV_SECONDS_PER_WEEK;
     }
-    const nav_ephemeris_t* eph = nav_find_best_by_tow(store, prn, t_week);
+    const nav_ephemeris_t* eph = NULL;
+    if (force_bds)
+    {
+        eph = nav_find_best_by_tow_system(store, NAV_SYSTEM_BDS, prn, t_week);
+    }
+    else
+    {
+        nav_system_t sys = first->system;
+        eph = nav_find_best_by_tow_system(store, sys, prn, t_week);
+        if (eph == NULL)
+        {
+            /* 兜底：仍尝试按 PRN 全局最近 toe */
+            eph = nav_find_best_by_tow(store, prn, t_week);
+        }
+    }
     if (eph == NULL)
     {
         nav_zero_state(state);
@@ -866,11 +914,21 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
         nav_compute_position(eph, tk, mu, earth_rate, position);
     }
 
+    /* 数值微分计算速度：与位置一致地选择BDS专用或通用公式，避免GEO/IGSO在近零倾角时的数值不稳定 */
     double dt = 1.0;
     double forward[3];
     double backward[3];
-    nav_compute_position(eph, tk + dt, mu, earth_rate, forward);
-    nav_compute_position(eph, tk - dt, mu, earth_rate, backward);
+    if (eph->system == NAV_SYSTEM_BDS)
+    {
+        nav_orbit_type_t type = nav_detect_orbit_type(eph);
+        nav_compute_position_bds(eph, tk + dt, mu, earth_rate, type, forward);
+        nav_compute_position_bds(eph, tk - dt, mu, earth_rate, type, backward);
+    }
+    else
+    {
+        nav_compute_position(eph, tk + dt, mu, earth_rate, forward);
+        nav_compute_position(eph, tk - dt, mu, earth_rate, backward);
+    }
 
     nav_zero_state(state);
     state->prn = prn;
@@ -884,77 +942,7 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
     return UTILS_ERROR_OK;
 }
 
-utils_error_t nav_propagate_satellite2(const nav_ephemeris_store_t* store, nav_system_t system,
-                                       int prn, const utils_time_point_t* target_time,
-                                       nav_satellite_state_t* state)
-{
-    if (store == NULL || target_time == NULL || state == NULL)
-    {
-        return UTILS_ERROR_INVALID_ARGUMENT;
-    }
-    if (store->entries == NULL || store->count == 0)
-    {
-        nav_zero_state(state);
-        return UTILS_ERROR_NOT_FOUND;
-    }
-
-    const nav_ephemeris_t* first = nav_find_first_system(store, system, prn);
-    if (first == NULL || first->sqrt_a <= 0.0)
-    {
-        nav_zero_state(state);
-        return (first == NULL) ? UTILS_ERROR_NOT_FOUND : UTILS_ERROR_INVALID_ARGUMENT;
-    }
-
-    utils_time_context_t ctx;
-    utils_time_context_init(&ctx);
-
-    utils_time_point_t system_time;
-    utils_error_t status = utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC,
-                                              nav_resolve_time_system(system), &ctx, &system_time);
-    if (status != UTILS_ERROR_OK)
-    {
-        nav_zero_state(state);
-        return status;
-    }
-
-    double t_abs = nav_seconds_since_epoch(&system_time, system);
-    double t_week = fmod(t_abs, NAV_SECONDS_PER_WEEK);
-    if (t_week < 0.0)
-    {
-        t_week += NAV_SECONDS_PER_WEEK;
-    }
-
-    const nav_ephemeris_t* eph = nav_find_best_by_tow_system(store, system, prn, t_week);
-    if (eph == NULL)
-    {
-        nav_zero_state(state);
-        return UTILS_ERROR_NOT_FOUND;
-    }
-    double tk = nav_wrap_time(t_week - eph->toe_seconds);
-
-    double mu = nav_gravitational_constant(system);
-    double earth_rate = nav_earth_rotation_rate(system);
-
-    double position[3];
-    nav_compute_position(eph, tk, mu, earth_rate, position);
-
-    double dt = 1.0;
-    double forward[3];
-    double backward[3];
-    nav_compute_position(eph, tk + dt, mu, earth_rate, forward);
-    nav_compute_position(eph, tk - dt, mu, earth_rate, backward);
-
-    nav_zero_state(state);
-    state->prn = prn;
-    state->epoch = *target_time;
-    for (int i = 0; i < 3; ++i)
-    {
-        state->position_ecef[i] = position[i];
-        state->velocity_ecef[i] = (forward[i] - backward[i]) / (2.0 * dt);
-    }
-
-    return UTILS_ERROR_OK;
-}
+/* 已合并 nav_propagate_satellite2 能力至 nav_propagate_satellite（通过负 PRN 强制 BDS） */
 
 utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
                                    const utils_time_point_t* target_time, const char* sp3_file_path,

@@ -126,6 +126,7 @@ int main(int argc, char **argv)
     utils_time_context_init(&ctx);
 
     size_t records = 0, matched = 0, skipped = 0;
+    size_t skipped_invalid_arg = 0, skipped_not_found = 0, skipped_other = 0;
     stat_accum_t stats_all, stats_gps, stats_bds;
     stat_init(&stats_all);
     stat_init(&stats_gps);
@@ -166,11 +167,19 @@ int main(int argc, char **argv)
 
         nav_satellite_state_t state;
         /* 统一使用 nav_propagate_satellite，由星历系统字段区分 GPS/BDS */
-        utils_error_t pst = nav_propagate_satellite(&store, prn, &utc_epoch, &state);
+        /* 合并接口后，采用 负PRN=强制BDS的约定避免跨系统 PRN 冲突 */
+        int prn_for_nav = (sys == 'C') ? -prn : prn;
+        utils_error_t pst = nav_propagate_satellite(&store, prn_for_nav, &utc_epoch, &state);
         ++records;
         if (pst != UTILS_ERROR_OK)
         {
             ++skipped;
+            if (pst == UTILS_ERROR_INVALID_ARGUMENT)
+                ++skipped_invalid_arg;
+            else if (pst == UTILS_ERROR_NOT_FOUND)
+                ++skipped_not_found;
+            else
+                ++skipped_other;
             continue;
         }
 
@@ -198,6 +207,11 @@ int main(int argc, char **argv)
     printf("File RINEX: %s\n", rinex);
     printf("File SP3  : %s\n", sp3);
     printf("Total pairs: %zu, matched: %zu, skipped: %zu\n", records, matched, skipped);
+    if (skipped > 0)
+    {
+        printf("  - skipped_not_found=%zu  skipped_invalid_arg=%zu  skipped_other=%zu\n",
+               skipped_not_found, skipped_invalid_arg, skipped_other);
+    }
     if (matched > 0)
     {
         printf("ALL  mean=%.3f m  rms=%.3f m  median=%.3f m  p95=%.3f m  max=%.3f m  (N=%zu)\n",
