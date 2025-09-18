@@ -443,6 +443,20 @@ static double nav_solve_kepler(double mean_anomaly, double eccentricity)
     return eccentric;
 }
 
+/* 角度归一化到 [-pi, pi] 范围，提升数值稳定性 */
+static double nav_wrap_angle(double x)
+{
+    while (x > NAV_PI)
+    {
+        x -= 2.0 * NAV_PI;
+    }
+    while (x < -NAV_PI)
+    {
+        x += 2.0 * NAV_PI;
+    }
+    return x;
+}
+
 static void nav_compute_position(const nav_ephemeris_t* eph, double tk, double mu,
                                  double earth_rate, double position[3])
 {
@@ -505,7 +519,7 @@ static void nav_compute_position_bds(const nav_ephemeris_t* eph, double tk, doub
     double sqrt_one_minus_e2 = sqrt(1.0 - eph->eccentricity * eph->eccentricity);
     double true_anomaly = atan2(sqrt_one_minus_e2 * sin_e, cos_e - eph->eccentricity);
 
-    double u0 = true_anomaly + eph->argument_of_perigee;
+    double u0 = nav_wrap_angle(true_anomaly + eph->argument_of_perigee);
     double sin2u = sin(2.0 * u0);
     double cos2u = cos(2.0 * u0);
 
@@ -518,6 +532,7 @@ static void nav_compute_position_bds(const nav_ephemeris_t* eph, double tk, doub
 
     /* 倾角小角度稳定：GEO 近 0°，避免 sin/cos 数值不稳定 */
     double incl = eph->inclination + di + eph->idot * tk;
+    incl = nav_wrap_angle(incl);
     double sin_i;
     double cos_i;
     if (orbit_type == NAV_ORBIT_GEO && fabs(incl) < 1e-6)
@@ -536,8 +551,8 @@ static void nav_compute_position_bds(const nav_ephemeris_t* eph, double tk, doub
     double y_orb = r * sin(u);
 
     /* RAAN 更新项：等价形式 Ω = Ω0 + (Ωdot - ωe)*tk - ωe*toe */
-    double omega =
-        eph->omega_zero + (eph->omega_dot - earth_rate) * tk - earth_rate * eph->toe_seconds;
+    double omega = nav_wrap_angle(eph->omega_zero + (eph->omega_dot - earth_rate) * tk -
+                                  earth_rate * eph->toe_seconds);
     double cos_omega = cos(omega);
     double sin_omega = sin(omega);
 
