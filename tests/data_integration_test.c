@@ -68,10 +68,70 @@ static void TestData_BDS_C07_AtNoon(CuTest* tc)
     CuAssertTrue(tc, distance < 5000.0);
 }
 
+static void TestData_BDS_GEO_C01_AtNoon(CuTest* tc)
+{
+    /* 选取 SP3 的 GPST 2025-09-08 12:00:00 对应时刻 */
+    utils_time_point_t gpst_epoch = {2025, 9, 8, 12, 0, 0.0};
+    utils_time_point_t utc_epoch;
+    utils_time_context_t ctx;
+    utils_time_context_init(&ctx);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      utils_time_convert(&gpst_epoch, UTILS_TIME_SYSTEM_GPST, UTILS_TIME_SYSTEM_UTC,
+                                         &ctx, &utc_epoch));
+
+    nav_ephemeris_t buffer[4096];
+    nav_ephemeris_store_t store;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 4096));
+    CuAssertIntEquals(
+        tc, UTILS_ERROR_OK,
+        nav_load_broadcast_ephemeris("data/BRDC00IGS_R_20252510000_01D_MN.rnx", &store));
+
+    double distance = -1.0;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_compare_with_sp3(&store, 1, &utc_epoch,
+                                           "data/IGS3OPSRTS_20252510000_01D_30S_ORB.SP3",
+                                           &distance));
+
+    /* GEO 误差阈值，此处宽松门限，后续随实现优化收紧 */
+    CuAssertTrue(tc, isfinite(distance));
+    CuAssertTrue(tc, distance >= 0.0);
+    CuAssertTrue(tc, distance < 5000.0);
+}
+
+static void TestData_BDS_IGSO_C10_AtNoon(CuTest* tc)
+{
+    utils_time_point_t gpst_epoch = {2025, 9, 8, 12, 0, 0.0};
+    utils_time_point_t utc_epoch;
+    utils_time_context_t ctx;
+    utils_time_context_init(&ctx);
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      utils_time_convert(&gpst_epoch, UTILS_TIME_SYSTEM_GPST, UTILS_TIME_SYSTEM_UTC,
+                                         &ctx, &utc_epoch));
+
+    nav_ephemeris_t buffer[4096];
+    nav_ephemeris_store_t store;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 4096));
+    CuAssertIntEquals(
+        tc, UTILS_ERROR_OK,
+        nav_load_broadcast_ephemeris("data/BRDC00IGS_R_20252510000_01D_MN.rnx", &store));
+
+    double distance = -1.0;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_compare_with_sp3(&store, 10, &utc_epoch,
+                                           "data/IGS3OPSRTS_20252510000_01D_30S_ORB.SP3",
+                                           &distance));
+
+    CuAssertTrue(tc, isfinite(distance));
+    CuAssertTrue(tc, distance >= 0.0);
+    CuAssertTrue(tc, distance < 5000.0);
+}
+
 CuSuite* DataIntegrationGetSuite(void)
 {
     CuSuite* suite = CuSuiteNew();
     SUITE_ADD_TEST(suite, TestData_BDS_C06_AtNoon);
     SUITE_ADD_TEST(suite, TestData_BDS_C07_AtNoon);
+    SUITE_ADD_TEST(suite, TestData_BDS_GEO_C01_AtNoon);
+    SUITE_ADD_TEST(suite, TestData_BDS_IGSO_C10_AtNoon);
     return suite;
 }

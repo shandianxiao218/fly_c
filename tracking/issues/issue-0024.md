@@ -1,5 +1,5 @@
 Title: 北斗 GEO/IGSO 传播模型修正（<5 m）
-Status: New
+Status: In Progress
 Owner: codex
 Labels: nav,bds,accuracy
 Priority: P1
@@ -28,4 +28,3 @@ DependsOn: issue-0022
 ## Validation
 - build/tests 全绿。
 - build/nav_sp3_eval 输出 BDS p95 <5 m 日志。
-
