@@ -126,6 +126,35 @@ static void TestData_BDS_IGSO_C10_AtNoon(CuTest* tc)
     CuAssertTrue(tc, distance < 5000.0);
 }
 
+static void TestData_BDS_OrbitType_C01_C10(CuTest* tc)
+{
+    nav_ephemeris_t buffer[4096];
+    nav_ephemeris_store_t store;
+    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 4096));
+    CuAssertIntEquals(
+        tc, UTILS_ERROR_OK,
+        nav_load_broadcast_ephemeris("data/BRDC00IGS_R_20252510000_01D_MN.rnx", &store));
+
+    const nav_ephemeris_t* c01 = NULL;
+    const nav_ephemeris_t* c10 = NULL;
+    for (size_t i = 0; i < store.count; ++i)
+    {
+        if (store.entries[i].prn == 1 && store.entries[i].system == NAV_SYSTEM_BDS)
+        {
+            c01 = &store.entries[i];
+        }
+        if (store.entries[i].prn == 10 && store.entries[i].system == NAV_SYSTEM_BDS)
+        {
+            c10 = &store.entries[i];
+        }
+    }
+    CuAssertPtrNotNull(tc, c01);
+    CuAssertPtrNotNull(tc, c10);
+
+    CuAssertIntEquals(tc, NAV_ORBIT_GEO, nav_detect_orbit_type(c01));
+    CuAssertIntEquals(tc, NAV_ORBIT_IGSO, nav_detect_orbit_type(c10));
+}
+
 CuSuite* DataIntegrationGetSuite(void)
 {
     CuSuite* suite = CuSuiteNew();
@@ -133,5 +162,6 @@ CuSuite* DataIntegrationGetSuite(void)
     SUITE_ADD_TEST(suite, TestData_BDS_C07_AtNoon);
     SUITE_ADD_TEST(suite, TestData_BDS_GEO_C01_AtNoon);
     SUITE_ADD_TEST(suite, TestData_BDS_IGSO_C10_AtNoon);
+    SUITE_ADD_TEST(suite, TestData_BDS_OrbitType_C01_C10);
     return suite;
 }

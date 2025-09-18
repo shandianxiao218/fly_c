@@ -62,6 +62,16 @@ extern "C"
         double velocity_ecef[3];
     } nav_satellite_state_t;
 
+    /**
+     * @brief BDS/GNSS orbit type classification for ephemeris.
+     */
+    typedef enum nav_orbit_type_t
+    {
+        NAV_ORBIT_MEO = 0,
+        NAV_ORBIT_IGSO = 1,
+        NAV_ORBIT_GEO = 2
+    } nav_orbit_type_t;
+
     utils_error_t nav_ephemeris_store_init(nav_ephemeris_store_t* store, nav_ephemeris_t* buffer,
                                            size_t capacity);
 
@@ -98,6 +108,14 @@ extern "C"
     utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
                                        const utils_time_point_t* target_time,
                                        const char* sp3_file_path, double* distance_m);
+
+    /**
+     * @brief Classify orbit type (MEO/IGSO/GEO) from broadcast ephemeris.
+     *        For non-BDS systems, returns NAV_ORBIT_MEO.
+     * @param eph Pointer to ephemeris entry.
+     * @return Orbit type classification.
+     */
+    nav_orbit_type_t nav_detect_orbit_type(const nav_ephemeris_t* eph);
 
 #ifdef __cplusplus
 }

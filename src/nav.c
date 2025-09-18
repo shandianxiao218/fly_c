@@ -153,7 +153,8 @@ static utils_error_t nav_parse_line_values(const char* line, size_t expected, do
 }
 
 /*
- * 容错解析：至多提取 expected 个字段，若不足则返回已解析个数，不视为错误。
+ * 容错解析：至多提取 expected
+ * 个字段，若不足则返回已解析个数，不视为错误。
 
  */
 static size_t nav_try_parse_line_values(const char* line, size_t expected, double* values)
@@ -338,6 +339,52 @@ static double nav_gravitational_constant(nav_system_t system)
 static double nav_earth_rotation_rate(nav_system_t system)
 {
     return (system == NAV_SYSTEM_BDS) ? 7.292115000e-5 : 7.2921151467e-5;
+}
+
+/*
+ * 轨道类型判定：
+ * - 以半长轴区分 MEO (~26,560 km) 与 IGSO/GEO (~42,164 km)
+ * - 以倾角区分
+ * GEO（接近 0°）与 IGSO（约 55°）
+ * 数值来源：系统常识与公开资料，阈值取宽松范围确保鲁棒性。
+
+ */
+nav_orbit_type_t nav_detect_orbit_type(const nav_ephemeris_t* eph)
+{
+    if (eph == NULL)
+    {
+        return NAV_ORBIT_MEO;
+    }
+
+    /* 非 BDS 系统按 MEO 处理 */
+    if (eph->system != NAV_SYSTEM_BDS)
+    {
+        return NAV_ORBIT_MEO;
+    }
+
+    double a = eph->sqrt_a * eph->sqrt_a; /* 单位：米 */
+    double inc = eph->inclination;        /* 单位：弧度 */
+
+    /* 半长轴阈值（米） */
+    const double A_MEO_MAX = 3.5e7; /* 高于此值趋向 24h 轨道（IGSO/GEO） */
+    const double INC_GEO = 5.0 * (NAV_PI / 180.0);
+    const double INC_IGSO = 40.0 * (NAV_PI / 180.0); /* 介于 40°~70° 视作 IGSO */
+
+    if (a > A_MEO_MAX)
+    {
+        if (fabs(inc) <= INC_GEO)
+        {
+            return NAV_ORBIT_GEO;
+        }
+        if (fabs(inc) >= INC_IGSO)
+        {
+            return NAV_ORBIT_IGSO;
+        }
+        /* 默认按 IGSO 处理 */
+        return NAV_ORBIT_IGSO;
+    }
+
+    return NAV_ORBIT_MEO;
 }
 
 static int64_t nav_date_to_jdn(int year, int month, int day)
@@ -722,8 +769,8 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
 }
 
 utils_error_t nav_propagate_satellite2(const nav_ephemeris_store_t* store, nav_system_t system,
-                                        int prn, const utils_time_point_t* target_time,
-                                        nav_satellite_state_t* state)
+                                       int prn, const utils_time_point_t* target_time,
+                                       nav_satellite_state_t* state)
 {
     if (store == NULL || target_time == NULL || state == NULL)
     {
@@ -746,9 +793,8 @@ utils_error_t nav_propagate_satellite2(const nav_ephemeris_store_t* store, nav_s
     utils_time_context_init(&ctx);
 
     utils_time_point_t system_time;
-    utils_error_t status =
-        utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC, nav_resolve_time_system(system),
-                           &ctx, &system_time);
+    utils_error_t status = utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC,
+                                              nav_resolve_time_system(system), &ctx, &system_time);
     if (status != UTILS_ERROR_OK)
     {
         nav_zero_state(state);
