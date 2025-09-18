@@ -493,8 +493,57 @@ static void nav_compute_position_bds(const nav_ephemeris_t* eph, double tk, doub
                                      double earth_rate, nav_orbit_type_t orbit_type,
                                      double position[3])
 {
-    (void)orbit_type; /* 预留后续使用 */
-    nav_compute_position(eph, tk, mu, earth_rate, position);
+    /* 通用轨道根数计算，与 GPS 类似 */
+    double a = eph->sqrt_a * eph->sqrt_a;
+    double n0 = sqrt(mu / (a * a * a));
+    double n = n0 + eph->delta_n;
+    double mean_anomaly = eph->mean_anomaly + n * tk;
+    double E = nav_solve_kepler(mean_anomaly, eph->eccentricity);
+
+    double sin_e = sin(E);
+    double cos_e = cos(E);
+    double sqrt_one_minus_e2 = sqrt(1.0 - eph->eccentricity * eph->eccentricity);
+    double true_anomaly = atan2(sqrt_one_minus_e2 * sin_e, cos_e - eph->eccentricity);
+
+    double u0 = true_anomaly + eph->argument_of_perigee;
+    double sin2u = sin(2.0 * u0);
+    double cos2u = cos(2.0 * u0);
+
+    double du = eph->cuc * cos2u + eph->cus * sin2u;
+    double dr = eph->crc * cos2u + eph->crs * sin2u;
+    double di = eph->cic * cos2u + eph->cis * sin2u;
+
+    double u = u0 + du;
+    double r = a * (1.0 - eph->eccentricity * cos_e) + dr;
+
+    /* 倾角小角度稳定：GEO 近 0°，避免 sin/cos 数值不稳定 */
+    double incl = eph->inclination + di + eph->idot * tk;
+    double sin_i;
+    double cos_i;
+    if (orbit_type == NAV_ORBIT_GEO && fabs(incl) < 1e-6)
+    {
+        /* 近似：sin(i)≈i, cos(i)≈1 - i^2/2 */
+        sin_i = incl;
+        cos_i = 1.0 - 0.5 * incl * incl;
+    }
+    else
+    {
+        sin_i = sin(incl);
+        cos_i = cos(incl);
+    }
+
+    double x_orb = r * cos(u);
+    double y_orb = r * sin(u);
+
+    /* RAAN 更新项：等价形式 Ω = Ω0 + (Ωdot - ωe)*tk - ωe*toe */
+    double omega =
+        eph->omega_zero + (eph->omega_dot - earth_rate) * tk - earth_rate * eph->toe_seconds;
+    double cos_omega = cos(omega);
+    double sin_omega = sin(omega);
+
+    position[0] = x_orb * cos_omega - y_orb * cos_i * sin_omega;
+    position[1] = x_orb * sin_omega + y_orb * cos_i * cos_omega;
+    position[2] = y_orb * sin_i;
 }
 
 utils_error_t nav_ephemeris_store_init(nav_ephemeris_store_t* store, nav_ephemeris_t* buffer,
