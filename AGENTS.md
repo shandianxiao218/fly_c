@@ -34,6 +34,7 @@ We rely on the system C toolchain. For quick builds run `mkdir -p build && gcc -
 - Tools
   - Build helper tools: `make tools`
   - Validate exported CSV: `build/validate_viz_csv <path/to/viz.csv>` → prints `OK` on success, non-zero on error.
+  - Generate API docs (requires doxygen): `make docs` → outputs to `docs/api/html/index.html` (will skip gracefully if doxygen is not installed)
 
 ## Coding Style & Naming Conventions
 Use 4-space indentation and brace-on-next-line for functions. Keep identifiers lowercase_with_underscores, reserve ALL_CAPS for macros, and prefix static helpers with the module name (e.g., `nav_parse_epoch`). Document public functions with English Doxygen comments (`/** ... */`). Filenames stay lowercase with hyphens for docs and underscores for code.
