@@ -679,11 +679,11 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
         double af0 = 0.0;
         double af1 = 0.0;
         double af2 = 0.0;
+        int bad = 0;
         if (sscanf(header_line + 3, "%d %d %d %d %d %lf %lf %lf %lf", &year, &month, &day, &hour,
                    &minute, &second, &af0, &af1, &af2) != 9)
         {
-            fclose(fp);
-            return UTILS_ERROR_INVALID_ARGUMENT;
+            bad = 1;
         }
         eph->epoch.year = year;
         eph->epoch.month = month;
@@ -700,55 +700,65 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
         status = nav_parse_line_values(record[1], 4, values);
         if (status != UTILS_ERROR_OK)
         {
-            fclose(fp);
-            return status;
+            bad = 1;
         }
-        eph->iode = values[0];
-        eph->crs = values[1];
-        eph->delta_n = values[2];
-        eph->mean_anomaly = values[3];
+        else
+        {
+            eph->iode = values[0];
+            eph->crs = values[1];
+            eph->delta_n = values[2];
+            eph->mean_anomaly = values[3];
+        }
 
         status = nav_parse_line_values(record[2], 4, values);
         if (status != UTILS_ERROR_OK)
         {
-            fclose(fp);
-            return status;
+            bad = 1;
         }
-        eph->cuc = values[0];
-        eph->eccentricity = values[1];
-        eph->cus = values[2];
-        eph->sqrt_a = values[3];
+        else
+        {
+            eph->cuc = values[0];
+            eph->eccentricity = values[1];
+            eph->cus = values[2];
+            eph->sqrt_a = values[3];
+        }
 
         status = nav_parse_line_values(record[3], 4, values);
         if (status != UTILS_ERROR_OK)
         {
-            fclose(fp);
-            return status;
+            bad = 1;
         }
-        eph->toe_seconds = values[0];
-        eph->cic = values[1];
-        eph->omega_zero = values[2];
-        eph->cis = values[3];
+        else
+        {
+            eph->toe_seconds = values[0];
+            eph->cic = values[1];
+            eph->omega_zero = values[2];
+            eph->cis = values[3];
+        }
 
         status = nav_parse_line_values(record[4], 4, values);
         if (status != UTILS_ERROR_OK)
         {
-            fclose(fp);
-            return status;
+            bad = 1;
         }
-        eph->inclination = values[0];
-        eph->crc = values[1];
-        eph->argument_of_perigee = values[2];
-        eph->omega_dot = values[3];
+        else
+        {
+            eph->inclination = values[0];
+            eph->crc = values[1];
+            eph->argument_of_perigee = values[2];
+            eph->omega_dot = values[3];
+        }
 
         status = nav_parse_line_values(record[5], 4, values);
         if (status != UTILS_ERROR_OK)
         {
-            fclose(fp);
-            return status;
+            bad = 1;
         }
-        eph->idot = values[0];
-        eph->week = 0;
+        else
+        {
+            eph->idot = values[0];
+            eph->week = 0;
+        }
 
         size_t parsed = nav_try_parse_line_values(record[6], 4, values);
         if (parsed >= 3)
@@ -759,6 +769,12 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
         if (parsed >= 1)
         {
             eph->tgd2 = values[0];
+        }
+
+        if (bad)
+        {
+            /* 跳过损坏记录 */
+            continue;
         }
 
         ++store->count;
