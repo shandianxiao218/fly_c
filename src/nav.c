@@ -245,6 +245,24 @@ static const nav_ephemeris_t* nav_find_first(const nav_ephemeris_store_t* store,
     return NULL;
 }
 
+static const nav_ephemeris_t* nav_find_first_system(const nav_ephemeris_store_t* store,
+                                                    nav_system_t system, int prn)
+{
+    if (store == NULL || store->entries == NULL)
+    {
+        return NULL;
+    }
+
+    for (size_t i = 0; i < store->count; ++i)
+    {
+        if (store->entries[i].system == system && store->entries[i].prn == prn)
+        {
+            return &store->entries[i];
+        }
+    }
+    return NULL;
+}
+
 /* 根据“周内秒”选择最接近 toe 的广播星历块。*/
 static const nav_ephemeris_t* nav_find_best_by_tow(const nav_ephemeris_store_t* store, int prn,
                                                    double t_week)
@@ -259,6 +277,35 @@ static const nav_ephemeris_t* nav_find_best_by_tow(const nav_ephemeris_store_t* 
     {
         const nav_ephemeris_t* eph = &store->entries[i];
         if (eph->prn != prn)
+        {
+            continue;
+        }
+        double dt = nav_wrap_time(t_week - eph->toe_seconds);
+        double adt = fabs(dt);
+        if (best == NULL || adt < best_abs)
+        {
+            best = eph;
+            best_abs = adt;
+        }
+    }
+    return best;
+}
+
+/* 按“系统+PRN”筛选，并选择与目标时刻最接近 toe 的广播星历 */
+static const nav_ephemeris_t* nav_find_best_by_tow_system(const nav_ephemeris_store_t* store,
+                                                          nav_system_t system, int prn,
+                                                          double t_week)
+{
+    if (store == NULL || store->entries == NULL)
+    {
+        return NULL;
+    }
+    const nav_ephemeris_t* best = NULL;
+    double best_abs = 0.0;
+    for (size_t i = 0; i < store->count; ++i)
+    {
+        const nav_ephemeris_t* eph = &store->entries[i];
+        if (eph->system != system || eph->prn != prn)
         {
             continue;
         }
@@ -652,6 +699,79 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
 
     double mu = nav_gravitational_constant(eph->system);
     double earth_rate = nav_earth_rotation_rate(eph->system);
+
+    double position[3];
+    nav_compute_position(eph, tk, mu, earth_rate, position);
+
+    double dt = 1.0;
+    double forward[3];
+    double backward[3];
+    nav_compute_position(eph, tk + dt, mu, earth_rate, forward);
+    nav_compute_position(eph, tk - dt, mu, earth_rate, backward);
+
+    nav_zero_state(state);
+    state->prn = prn;
+    state->epoch = *target_time;
+    for (int i = 0; i < 3; ++i)
+    {
+        state->position_ecef[i] = position[i];
+        state->velocity_ecef[i] = (forward[i] - backward[i]) / (2.0 * dt);
+    }
+
+    return UTILS_ERROR_OK;
+}
+
+utils_error_t nav_propagate_satellite2(const nav_ephemeris_store_t* store, nav_system_t system,
+                                        int prn, const utils_time_point_t* target_time,
+                                        nav_satellite_state_t* state)
+{
+    if (store == NULL || target_time == NULL || state == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+    if (store->entries == NULL || store->count == 0)
+    {
+        nav_zero_state(state);
+        return UTILS_ERROR_NOT_FOUND;
+    }
+
+    const nav_ephemeris_t* first = nav_find_first_system(store, system, prn);
+    if (first == NULL || first->sqrt_a <= 0.0)
+    {
+        nav_zero_state(state);
+        return (first == NULL) ? UTILS_ERROR_NOT_FOUND : UTILS_ERROR_INVALID_ARGUMENT;
+    }
+
+    utils_time_context_t ctx;
+    utils_time_context_init(&ctx);
+
+    utils_time_point_t system_time;
+    utils_error_t status =
+        utils_time_convert(target_time, UTILS_TIME_SYSTEM_UTC, nav_resolve_time_system(system),
+                           &ctx, &system_time);
+    if (status != UTILS_ERROR_OK)
+    {
+        nav_zero_state(state);
+        return status;
+    }
+
+    double t_abs = nav_seconds_since_epoch(&system_time, system);
+    double t_week = fmod(t_abs, NAV_SECONDS_PER_WEEK);
+    if (t_week < 0.0)
+    {
+        t_week += NAV_SECONDS_PER_WEEK;
+    }
+
+    const nav_ephemeris_t* eph = nav_find_best_by_tow_system(store, system, prn, t_week);
+    if (eph == NULL)
+    {
+        nav_zero_state(state);
+        return UTILS_ERROR_NOT_FOUND;
+    }
+    double tk = nav_wrap_time(t_week - eph->toe_seconds);
+
+    double mu = nav_gravitational_constant(system);
+    double earth_rate = nav_earth_rotation_rate(system);
 
     double position[3];
     nav_compute_position(eph, tk, mu, earth_rate, position);

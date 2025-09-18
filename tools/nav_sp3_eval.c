@@ -165,7 +165,8 @@ int main(int argc, char **argv)
         double sp3_pos[3] = {x_km * 1000.0, y_km * 1000.0, z_km * 1000.0};
 
         nav_satellite_state_t state;
-        utils_error_t pst = nav_propagate_satellite(&store, prn, &utc_epoch, &state);
+        nav_system_t nsys = (sys == 'G') ? NAV_SYSTEM_GPS : NAV_SYSTEM_BDS;
+        utils_error_t pst = nav_propagate_satellite2(&store, nsys, prn, &utc_epoch, &state);
         ++records;
         if (pst != UTILS_ERROR_OK)
         {

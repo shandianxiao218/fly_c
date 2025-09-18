@@ -74,6 +74,19 @@ extern "C"
                                           nav_satellite_state_t* state);
 
     /**
+     * @brief Propagate a satellite state for a specific navigation system.
+     * @param store Ephemeris store.
+     * @param system Navigation system (GPS/BDS).
+     * @param prn Satellite PRN within the system namespace.
+     * @param target_time Target time in UTC.
+     * @param state Output state (ECEF position/velocity at target_time).
+     * @return UTILS_ERROR_OK on success; error code otherwise.
+     */
+    utils_error_t nav_propagate_satellite2(const nav_ephemeris_store_t* store, nav_system_t system,
+                                           int prn, const utils_time_point_t* target_time,
+                                           nav_satellite_state_t* state);
+
+    /**
      * @brief 使用广播星历求得卫星位置，并与 SP3 位置求欧氏距离。
      * @param store 星历存储区。
      * @param prn 卫星 PRN。
