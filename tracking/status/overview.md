@@ -1,8 +1,8 @@
 Current:
-- issue-0024 北斗 GEO/IGSO 传播模型修正（进行中）；已完成：规则迁移至 AGENTS.md 并新增 md 增补规则
+- issue-0024 BDS GEO/IGSO 误差修正（进行中）
 
 Next:
-- issue-0023 构建可视化数据输出
+- issue-0023 可视化/报告：CSV 导出已完成；下一步占位接口+验证脚本
 
 Blocked:
 - None

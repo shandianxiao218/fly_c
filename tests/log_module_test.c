@@ -12,6 +12,7 @@ extern CuSuite* NavGetSuite(void);
 extern CuSuite* TrackGetSuite(void);
 extern CuSuite* VisibilityGetSuite(void);
 extern CuSuite* SignalGetSuite(void);
+extern CuSuite* VizGetSuite(void);
 
 static size_t read_stream_content(FILE* stream, char* buffer, size_t size)
 {
@@ -88,6 +89,7 @@ int main(void)
     CuSuiteAddSuite(suite, TrackGetSuite());
     CuSuiteAddSuite(suite, VisibilityGetSuite());
     CuSuiteAddSuite(suite, SignalGetSuite());
+    CuSuiteAddSuite(suite, VizGetSuite());
 
     CuSuiteRun(suite);
     CuSuiteSummary(suite, output);
