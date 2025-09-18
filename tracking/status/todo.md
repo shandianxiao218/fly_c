@@ -162,3 +162,4 @@
 ## 更新 2025-09-18
 - 可视化：viz_export_csv 完成；新增 tests/viz_test.c，并集成至总测试（OK 44）。
  - 可视化：新增占位接口 viz_render_timelines / viz_render_3d_scene；已添加单元测试（OK 45）。
+ - 可视化：新增 CSV 验证工具 build/validate_viz_csv，支持静态字段/格式校验。（2025-09-18）
