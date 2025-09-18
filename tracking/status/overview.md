@@ -1,9 +1,8 @@
 Current:
-- issue-0024 BDS GEO/IGSO 精度修正（已完成“系统+PRN 精确匹配”，下一步实现 GEO/IGSO 专用处理）
+- issue-0024 BDS GEO/IGSO 误差修正（进行中：已加入轨道类型识别与BDS分支占位）
 
 Next:
-- issue-0023 可视化/报表：时间线/3D 占位实现与验证
-- issue-0025 统一轨迹 CSV 时间字段规范（UTC 文本 vs 数值秒）
+- issue-0024 在 nav_compute_position_bds 实现 GEO/IGSO 精化项（核对 RAAN/地球自转项），逐步收紧阈值
 
 Blocked:
 - None
