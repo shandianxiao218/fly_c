@@ -165,3 +165,4 @@
  - 可视化：新增 CSV 验证工具 build/validate_viz_csv，支持静态字段/格式校验。（2025-09-18）
 - 数据集成测试：新增 BDS GEO(C01)/IGSO(C10) at noon 比对 SP3（未纳入默认聚合）。
  - 导航：加入 BDS 轨道类型识别与传播分支占位，准备 GEO/IGSO 精化实现（默认用例通过）。
+ - 导航：在 BDS 分支加入 GEO 小角度稳定（2025-09-18）；下一步核对 IGSO iDot/OmegaDot 对误差影响。
