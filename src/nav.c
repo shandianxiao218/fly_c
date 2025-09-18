@@ -152,6 +152,82 @@ static utils_error_t nav_parse_line_values(const char* line, size_t expected, do
     return UTILS_ERROR_OK;
 }
 
+/*
+ * 容错解析：至多提取 expected 个字段，若不足则返回已解析个数，不视为错误。
+
+ */
+static size_t nav_try_parse_line_values(const char* line, size_t expected, double* values)
+{
+    if (line == NULL || values == NULL || expected == 0)
+    {
+        return 0;
+    }
+
+    size_t len = strlen(line);
+    while (len > 0U && (line[len - 1] == '\n' || line[len - 1] == '\r'))
+    {
+        --len;
+    }
+
+    const size_t field_width = 19U;
+    size_t offset = 0U;
+    if (len >= 4U && strncmp(line, "    ", 4U) == 0)
+    {
+        offset = 4U;
+    }
+
+    size_t parsed = 0U;
+    for (size_t i = 0; i < expected; ++i)
+    {
+        if (offset >= len)
+        {
+            break;
+        }
+
+        size_t end = offset + field_width;
+        if (end > len)
+        {
+            end = len;
+        }
+
+        size_t slice_length = end - offset;
+        if (slice_length == 0U)
+        {
+            break;
+        }
+
+        char field[32];
+        if (slice_length >= sizeof(field))
+        {
+            slice_length = sizeof(field) - 1U;
+        }
+        memcpy(field, line + offset, slice_length);
+        field[slice_length] = '\0';
+        nav_replace_d_with_e(field);
+
+        char* trimmed = field;
+        while (*trimmed == ' ')
+        {
+            ++trimmed;
+        }
+        if (*trimmed == '\0')
+        {
+            break;
+        }
+
+        char* parse_end = NULL;
+        double value = strtod(trimmed, &parse_end);
+        if (parse_end == trimmed)
+        {
+            break;
+        }
+        values[parsed++] = value;
+        offset += field_width;
+    }
+
+    return parsed;
+}
+
 static const nav_ephemeris_t* nav_find_first(const nav_ephemeris_store_t* store, int prn)
 {
     if (store == NULL || store->entries == NULL)
@@ -502,13 +578,13 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
         eph->idot = values[0];
         eph->week = 0;
 
-        status = nav_parse_line_values(record[6], 4, values);
-        if (status == UTILS_ERROR_OK)
+        size_t parsed = nav_try_parse_line_values(record[6], 4, values);
+        if (parsed >= 3)
         {
             eph->tgd1 = values[2];
         }
-        status = nav_parse_line_values(record[7], 4, values);
-        if (status == UTILS_ERROR_OK)
+        parsed = nav_try_parse_line_values(record[7], 4, values);
+        if (parsed >= 1)
         {
             eph->tgd2 = values[0];
         }
