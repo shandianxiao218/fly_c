@@ -75,3 +75,29 @@ utils_error_t viz_export_csv(const char* path, const viz_record_t* records, size
 
     return UTILS_ERROR_OK;
 }
+
+/**
+ * @brief 占位：渲染可见性时间线。
+ */
+utils_error_t viz_render_timelines(const char* path, const viz_record_t* records, size_t count)
+{
+    if (path == NULL || records == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+    (void)count;
+    return UTILS_ERROR_NOT_IMPLEMENTED;
+}
+
+/**
+ * @brief 占位：渲染3D场景。
+ */
+utils_error_t viz_render_3d_scene(const char* path, const viz_record_t* records, size_t count)
+{
+    if (path == NULL || records == NULL)
+    {
+        return UTILS_ERROR_INVALID_ARGUMENT;
+    }
+    (void)count;
+    return UTILS_ERROR_NOT_IMPLEMENTED;
+}

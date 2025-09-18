@@ -37,6 +37,24 @@ extern "C"
      */
     utils_error_t viz_export_csv(const char* path, const viz_record_t* records, size_t count);
 
+    /**
+     * @brief Render visibility timelines placeholder.
+     * @param path 输出文件路径（UTF-8），占位实现不写入实际图像。
+     * @param records 记录数组。
+     * @param count 记录数量。
+     * @return 参数非法返回 UTILS_ERROR_INVALID_ARGUMENT；占位实现返回 UTILS_ERROR_NOT_IMPLEMENTED。
+     */
+    utils_error_t viz_render_timelines(const char* path, const viz_record_t* records, size_t count);
+
+    /**
+     * @brief Render 3D scene placeholder.
+     * @param path 输出文件路径（UTF-8），占位实现不写入实际图像。
+     * @param records 记录数组。
+     * @param count 记录数量。
+     * @return 参数非法返回 UTILS_ERROR_INVALID_ARGUMENT；占位实现返回 UTILS_ERROR_NOT_IMPLEMENTED。
+     */
+    utils_error_t viz_render_3d_scene(const char* path, const viz_record_t* records, size_t count);
+
 #ifdef __cplusplus
 }
 #endif

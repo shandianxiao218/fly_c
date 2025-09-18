@@ -58,10 +58,30 @@ static void TestViz_WriteAndReadback(CuTest* tc)
     fclose(fp);
 }
 
+static void TestViz_RenderPlaceholders(CuTest* tc)
+{
+    viz_record_t rec = {0};
+    rec.time = "t";
+    rec.sat = 1;
+    rec.visible = 1;
+    rec.quality = SIGNAL_QUALITY_GOOD;
+
+    /* 参数校验 */
+    CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT, viz_render_timelines(NULL, &rec, 1));
+    CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT, viz_render_3d_scene(NULL, &rec, 1));
+    CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT, viz_render_timelines("out", NULL, 1));
+    CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT, viz_render_3d_scene("out", NULL, 1));
+
+    /* 占位返回 */
+    CuAssertIntEquals(tc, UTILS_ERROR_NOT_IMPLEMENTED, viz_render_timelines("out", &rec, 1));
+    CuAssertIntEquals(tc, UTILS_ERROR_NOT_IMPLEMENTED, viz_render_3d_scene("out", &rec, 1));
+}
+
 CuSuite* VizGetSuite(void)
 {
     CuSuite* suite = CuSuiteNew();
     SUITE_ADD_TEST(suite, TestViz_InvalidArgs);
     SUITE_ADD_TEST(suite, TestViz_WriteAndReadback);
+    SUITE_ADD_TEST(suite, TestViz_RenderPlaceholders);
     return suite;
 }
