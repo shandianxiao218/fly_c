@@ -47,3 +47,19 @@ Keep shared datasets minimal, anonymized, and clearly sourced; cite origin or li
 
 
 - After each automatic commit, update tracking/status/overview.md with the completed work and the planned next step.
+
+## 仓库规则补充（统一自 tracking/rules/）
+
+### 提交规则（Testing Gate）
+- 每次提交前，必须在本地完成构建并通过全部单元测试（CuTest）。
+  - 构建命令：`gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude src/*.c -o build/flyc`
+  - 测试命令：`gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude -I Cutest tests/*_test.c src/*.c Cutest/CuTest.c -o build/tests && build/tests`
+- 禁止提交会导致构建失败或测试不通过的变更（含临时占位代码）。
+- 小步原子提交：每次提交后仓库应处于可构建、可测试、测试全绿的状态。
+- 新增功能或修复缺陷时，必须同步补充/更新对应测试并确保通过。
+
+### 沟通记录（节选）
+- 2025-09-17：开始使用该模块，遵从用户指令开展工作。
+
+### 新增管理规则
+- 增加 md 文件前，必须得到我的允许。
