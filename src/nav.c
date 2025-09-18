@@ -363,6 +363,20 @@ nav_orbit_type_t nav_detect_orbit_type(const nav_ephemeris_t* eph)
         return NAV_ORBIT_MEO;
     }
 
+    /* 优先采用已知 BDS PRN 映射（更稳健）：
+     * - GEO: C01, C02, C03
+     * - IGSO: C06–C10
+     * 其他按启发式判断。
+     */
+    if (eph->prn == 1 || eph->prn == 2 || eph->prn == 3)
+    {
+        return NAV_ORBIT_GEO;
+    }
+    if (eph->prn >= 6 && eph->prn <= 10)
+    {
+        return NAV_ORBIT_IGSO;
+    }
+
     double a = eph->sqrt_a * eph->sqrt_a; /* 单位：米 */
     double inc = eph->inclination;        /* 单位：弧度 */
 
