@@ -229,22 +229,7 @@ static size_t nav_try_parse_line_values(const char* line, size_t expected, doubl
     return parsed;
 }
 
-static const nav_ephemeris_t* nav_find_first(const nav_ephemeris_store_t* store, int prn)
-{
-    if (store == NULL || store->entries == NULL)
-    {
-        return NULL;
-    }
-
-    for (size_t i = 0; i < store->count; ++i)
-    {
-        if (store->entries[i].prn == prn)
-        {
-            return &store->entries[i];
-        }
-    }
-    return NULL;
-}
+/* 删除了未使用的 nav_find_first，避免系统歧义与编译告警 */
 
 static const nav_ephemeris_t* nav_find_first_system(const nav_ephemeris_store_t* store,
                                                     nav_system_t system, int prn)
@@ -798,8 +783,8 @@ utils_error_t nav_load_broadcast_ephemeris(const char* file_path, nav_ephemeris_
     return (store->count > 0U) ? UTILS_ERROR_OK : UTILS_ERROR_NOT_FOUND;
 }
 
-utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int prn,
-                                      const utils_time_point_t* target_time,
+utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, nav_system_t system,
+                                      int prn, const utils_time_point_t* target_time,
                                       nav_satellite_state_t* state)
 {
     if (store == NULL || target_time == NULL || state == NULL)
@@ -813,11 +798,11 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
     }
 
     /* 负 PRN 表示强制选择 BDS 系统；正 PRN 维持自动选择（可能存在同号跨系统歧义） */
-    int force_bds = 0;
+    int force_bds = (system == NAV_SYSTEM_BDS) ? 1 : 0;
     if (prn < 0)
     {
-        force_bds = 1;
-        prn = -prn;
+        nav_zero_state(state);
+        return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
     const nav_ephemeris_t* first = NULL;
@@ -881,13 +866,13 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
     const nav_ephemeris_t* eph = NULL;
     if (force_bds)
     {
-        eph = nav_find_best_by_tow_system(store, NAV_SYSTEM_BDS, prn, t_week);
+        eph = nav_find_best_by_tow_system(store, system, prn, t_week);
     }
     else
     {
-        nav_system_t sys = first->system;
-        eph = nav_find_best_by_tow_system(store, sys, prn, t_week);
-        if (eph == NULL)
+        /* use explicit system */
+        eph = nav_find_best_by_tow_system(store, system, prn, t_week);
+        if (0 && eph == NULL)
         {
             /* 兜底：仍尝试按 PRN 全局最近 toe */
             eph = nav_find_best_by_tow(store, prn, t_week);
@@ -944,7 +929,7 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int pr
 
 /* 已合并 nav_propagate_satellite2 能力至 nav_propagate_satellite（通过负 PRN 强制 BDS） */
 
-utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
+utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, nav_system_t system, int prn,
                                    const utils_time_point_t* target_time, const char* sp3_file_path,
                                    double* distance_m)
 {
@@ -953,21 +938,21 @@ utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
         return UTILS_ERROR_INVALID_ARGUMENT;
     }
 
-    const nav_ephemeris_t* eph = nav_find_first(store, prn);
+    const nav_ephemeris_t* eph = nav_find_first_system(store, system, prn);
     if (eph == NULL)
     {
         return UTILS_ERROR_NOT_FOUND;
     }
 
     nav_satellite_state_t state;
-    utils_error_t status = nav_propagate_satellite(store, prn, target_time, &state);
+    utils_error_t status = nav_propagate_satellite(store, system, prn, target_time, &state);
     if (status != UTILS_ERROR_OK)
     {
         return status;
     }
 
     double sp3_position[3];
-    status = sp3_find_position(sp3_file_path, eph->system, prn, target_time, sp3_position);
+    status = sp3_find_position(sp3_file_path, system, prn, target_time, sp3_position);
     if (status != UTILS_ERROR_OK)
     {
         return status;

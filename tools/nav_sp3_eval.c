@@ -168,8 +168,8 @@ int main(int argc, char **argv)
         nav_satellite_state_t state;
         /* 统一使用 nav_propagate_satellite，由星历系统字段区分 GPS/BDS */
         /* 合并接口后，采用 负PRN=强制BDS的约定避免跨系统 PRN 冲突 */
-        int prn_for_nav = (sys == 'C') ? -prn : prn;
-        utils_error_t pst = nav_propagate_satellite(&store, prn_for_nav, &utc_epoch, &state);
+        nav_system_t sys_enum = (sys == 'C') ? NAV_SYSTEM_BDS : NAV_SYSTEM_GPS;
+        utils_error_t pst = nav_propagate_satellite(&store, sys_enum, prn, &utc_epoch, &state);
         ++records;
         if (pst != UTILS_ERROR_OK)
         {

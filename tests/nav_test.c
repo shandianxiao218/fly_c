@@ -78,16 +78,16 @@ static void TestNav_PropagateErrors(CuTest* tc)
 
     CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 2));
     CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT,
-                      nav_propagate_satellite(&store, 1, NULL, &state));
+                      nav_propagate_satellite(&store, NAV_SYSTEM_GPS, 1, NULL, &state));
     CuAssertIntEquals(tc, UTILS_ERROR_INVALID_ARGUMENT,
-                      nav_propagate_satellite(&store, 1, &epoch, NULL));
+                      nav_propagate_satellite(&store, NAV_SYSTEM_GPS, 1, &epoch, NULL));
     CuAssertIntEquals(tc, UTILS_ERROR_NOT_FOUND,
-                      nav_propagate_satellite(&store, 1, &epoch, &state));
+                      nav_propagate_satellite(&store, NAV_SYSTEM_GPS, 1, &epoch, &state));
 
     CuAssertIntEquals(tc, UTILS_ERROR_OK,
                       nav_load_broadcast_ephemeris("tests/fixtures/sample_nav.rnx", &store));
     CuAssertIntEquals(tc, UTILS_ERROR_NOT_FOUND,
-                      nav_propagate_satellite(&store, 99, &epoch, &state));
+                      nav_propagate_satellite(&store, NAV_SYSTEM_GPS, 99, &epoch, &state));
 }
 
 static void TestNav_PropagateGpsMatchesSp3(CuTest* tc)
@@ -100,7 +100,8 @@ static void TestNav_PropagateGpsMatchesSp3(CuTest* tc)
     CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 4));
     CuAssertIntEquals(tc, UTILS_ERROR_OK,
                       nav_load_broadcast_ephemeris("tests/fixtures/sample_nav.rnx", &store));
-    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_propagate_satellite(&store, 1, &epoch, &state));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_propagate_satellite(&store, NAV_SYSTEM_GPS, 1, &epoch, &state));
 
     CuAssertDblEquals(tc, 26360920.44745519, state.position_ecef[0], 1e-3);
     CuAssertDblEquals(tc, -2165373.0963932914, state.position_ecef[1], 1e-3);
@@ -117,7 +118,8 @@ static void TestNav_PropagateBdsMatchesSp3(CuTest* tc)
     CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_ephemeris_store_init(&store, buffer, 4));
     CuAssertIntEquals(tc, UTILS_ERROR_OK,
                       nav_load_broadcast_ephemeris("tests/fixtures/sample_nav.rnx", &store));
-    CuAssertIntEquals(tc, UTILS_ERROR_OK, nav_propagate_satellite(&store, 2, &epoch, &state));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_propagate_satellite(&store, NAV_SYSTEM_BDS, 2, &epoch, &state));
 
     CuAssertDblEquals(tc, 16819964.944317247, state.position_ecef[0], 1e-3);
     CuAssertDblEquals(tc, 8491610.953094648, state.position_ecef[1], 1e-3);
@@ -135,14 +137,14 @@ static void TestNav_CompareWithSp3(CuTest* tc)
     CuAssertIntEquals(tc, UTILS_ERROR_OK,
                       nav_load_broadcast_ephemeris("tests/fixtures/sample_nav.rnx", &store));
 
-    CuAssertIntEquals(
-        tc, UTILS_ERROR_OK,
-        nav_compare_with_sp3(&store, 1, &epoch, "tests/fixtures/sample_sp3.sp3", &distance));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_compare_with_sp3(&store, NAV_SYSTEM_GPS, 1, &epoch,
+                                           "tests/fixtures/sample_sp3.sp3", &distance));
     CuAssertDblEquals(tc, 0.0, distance, 1e-3);
 
-    CuAssertIntEquals(
-        tc, UTILS_ERROR_OK,
-        nav_compare_with_sp3(&store, 2, &epoch, "tests/fixtures/sample_sp3.sp3", &distance));
+    CuAssertIntEquals(tc, UTILS_ERROR_OK,
+                      nav_compare_with_sp3(&store, NAV_SYSTEM_BDS, 2, &epoch,
+                                           "tests/fixtures/sample_sp3.sp3", &distance));
     CuAssertDblEquals(tc, 0.0, distance, 1e-3);
 }
 

@@ -8,6 +8,7 @@
 
 ## 测试
 - 使用CuTest
+- 覆盖率要到95%
     
 ## Project Workflow (Large Tasks)
 

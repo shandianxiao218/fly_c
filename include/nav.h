@@ -124,8 +124,8 @@ extern "C"
      * @param state 输出状态（位置/速度）。
      * @return UTILS_ERROR_OK 表示成功；未找到返回 UTILS_ERROR_NOT_FOUND；参数非法返回错误码。
      */
-    utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, int prn,
-                                          const utils_time_point_t* target_time,
+    utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, nav_system_t system,
+                                          int prn, const utils_time_point_t* target_time,
                                           nav_satellite_state_t* state);
 
     /* 说明：已合并原 nav_propagate_satellite2 功能到 nav_propagate_satellite。
@@ -140,8 +140,8 @@ extern "C"
      * @param distance_m 输出传播与 SP3 的位置差（米）。
      * @return 执行状态码。
      */
-    utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, int prn,
-                                       const utils_time_point_t* target_time,
+    utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, nav_system_t system,
+                                       int prn, const utils_time_point_t* target_time,
                                        const char* sp3_file_path, double* distance_m);
 
     /**
