@@ -9,7 +9,7 @@ TEST_FILES := $(wildcard $(TEST_DIR)/*_test.c)
 TEST_SRC_FILES := $(filter-out $(SRC_DIR)/main.c,$(SRC_FILES))
 HEADER_FILES := $(wildcard include/*.h) $(wildcard include/*/*.h)
 
-.PHONY: all clean tests format
+.PHONY: all clean tests format tools
 
 all: $(BUILD_DIR)/flyc
 
@@ -21,6 +21,11 @@ $(BUILD_DIR)/flyc: $(SRC_FILES) | $(BUILD_DIR)
 
 $(BUILD_DIR)/tests: $(TEST_SRC_FILES) $(TEST_FILES) | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -I Cutest $(TEST_FILES) Cutest/CuTest.c $(TEST_SRC_FILES) -o $@
+
+tools: $(BUILD_DIR)/validate_viz_csv
+
+$(BUILD_DIR)/validate_viz_csv: tools/validate_viz_csv.c src/viz.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) tools/validate_viz_csv.c src/viz.c -o $@
 
 clean:
 	rm -rf $(BUILD_DIR)

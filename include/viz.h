@@ -38,6 +38,15 @@ extern "C"
     utils_error_t viz_export_csv(const char* path, const viz_record_t* records, size_t count);
 
     /**
+     * @brief Validate CSV file produced by viz_export_csv.
+     * @param path 输入 CSV 路径。
+     * @return UTILS_ERROR_OK 表示校验通过；
+     *         UTILS_ERROR_INVALID_ARGUMENT 表示字段/格式不符合；
+     *         UTILS_ERROR_IO 表示无法读取文件。
+     */
+    utils_error_t viz_csv_validate_file(const char* path);
+
+    /**
      * @brief Render visibility timelines placeholder.
      * @param path 输出文件路径（UTF-8），占位实现不写入实际图像。
      * @param records 记录数组。
