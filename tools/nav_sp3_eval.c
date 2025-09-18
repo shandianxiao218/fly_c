@@ -132,6 +132,20 @@ int main(int argc, char **argv)
     stat_init(&stats_gps);
     stat_init(&stats_bds);
 
+    /* 记录BDS最差的若干样本，便于排查离群 */
+    typedef struct worst_rec_t {
+        double err;
+        int prn;
+        utils_time_point_t epoch_gpst;
+    } worst_rec_t;
+    worst_rec_t worst[8];
+    for (int i = 0; i < 8; ++i)
+    {
+        worst[i].err = -1.0;
+        worst[i].prn = 0;
+        memset(&worst[i].epoch_gpst, 0, sizeof(worst[i].epoch_gpst));
+    }
+
     while (fgets(line, sizeof(line), fp))
     {
         if (line[0] == '*')
@@ -191,7 +205,32 @@ int main(int argc, char **argv)
         if (sys == 'G')
             stat_add(&stats_gps, err);
         else
+        {
             stat_add(&stats_bds, err);
+            /* 维护最差表（小顶堆的简化：线性插入） */
+            int idx = -1;
+            double minerr = 1e99;
+            for (int k = 0; k < 8; ++k)
+            {
+                double e = worst[k].err;
+                if (e < 0.0)
+                {
+                    idx = k;
+                    break;
+                }
+                if (e < minerr)
+                {
+                    minerr = e;
+                    idx = k;
+                }
+            }
+            if (idx >= 0 && err > worst[idx].err)
+            {
+                worst[idx].err = err;
+                worst[idx].prn = prn;
+                worst[idx].epoch_gpst = gpst_epoch;
+            }
+        }
         ++matched;
     }
 
@@ -220,6 +259,17 @@ int main(int argc, char **argv)
                mean_g, rms_g, median_g, p95_g, maxv_g, stats_gps.n);
         printf("BDS  mean=%.3f m  rms=%.3f m  median=%.3f m  p95=%.3f m  max=%.3f m  (N=%zu)\n",
                mean_c, rms_c, median_c, p95_c, maxv_c, stats_bds.n);
+        /* 输出最差样本，助于定位是否集中在某PRN/时段（如周界附近） */
+        printf("BDS worst samples:\n");
+        for (int k = 0; k < 8; ++k)
+        {
+            if (worst[k].err > 0.0)
+            {
+                utils_time_point_t e = worst[k].epoch_gpst;
+                printf("  C%02d @ %04d-%02d-%02d %02d:%02d:%06.3f => %.3f m\n", worst[k].prn, e.year,
+                       e.month, e.day, e.hour, e.minute, e.second, worst[k].err);
+            }
+        }
     }
 
     free(stats_all.errs);

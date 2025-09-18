@@ -19,6 +19,7 @@ static const utils_time_point_t k_nav_bdt_epoch = {2006, 1, 1, 0, 0, 0.0};
 
 /* 前向声明：时间包装到 ±半周内 */
 static double nav_wrap_time(double tk);
+static double nav_seconds_since_epoch(const utils_time_point_t* point, nav_system_t system);
 
 static utils_error_t nav_parse_prn(const char* line, int* prn)
 {
@@ -280,7 +281,7 @@ static const nav_ephemeris_t* nav_find_best_by_tow(const nav_ephemeris_store_t* 
 /* 按“系统+PRN”筛选，并选择与目标时刻最接近 toe 的广播星历 */
 static const nav_ephemeris_t* nav_find_best_by_tow_system(const nav_ephemeris_store_t* store,
                                                           nav_system_t system, int prn,
-                                                          double t_week)
+                                                          double t_week, double t_abs)
 {
     if (store == NULL || store->entries == NULL)
     {
@@ -288,6 +289,7 @@ static const nav_ephemeris_t* nav_find_best_by_tow_system(const nav_ephemeris_st
     }
     const nav_ephemeris_t* best = NULL;
     double best_abs = 0.0;
+    double best_dt = 0.0;
     for (size_t i = 0; i < store->count; ++i)
     {
         const nav_ephemeris_t* eph = &store->entries[i];
@@ -297,10 +299,48 @@ static const nav_ephemeris_t* nav_find_best_by_tow_system(const nav_ephemeris_st
         }
         double dt = nav_wrap_time(t_week - eph->toe_seconds);
         double adt = fabs(dt);
-        if (best == NULL || adt < best_abs)
+        /* 额外使用 epoch 绝对时间差作为优先级，降低跨周/跨日错选 */
+        double eph_abs = nav_seconds_since_epoch(&eph->epoch, system);
+        double d_epoch = fabs(t_abs - eph_abs);
+
+        int better = 0;
+        if (best == NULL)
+        {
+            better = 1;
+        }
+        else
+        {
+            double best_eph_abs = nav_seconds_since_epoch(&best->epoch, system);
+            double best_d_epoch = fabs(t_abs - best_eph_abs);
+            if (d_epoch + 1.0 < best_d_epoch) /* 1s 宽限，优先更近 epoch */
+            {
+                better = 1;
+            }
+            else if (fabs(d_epoch - best_d_epoch) <= 1.0)
+            {
+                /* epoch 距离接近时，比较 toe 差值 */
+                if (adt < best_abs - 1e-6)
+                {
+                    better = 1;
+                }
+                else if (fabs(adt - best_abs) <= 1e-3)
+                {
+                    /* 再以是否为历史 toe 作为最终裁决，避免抖动 */
+                    int cand_is_past = (dt >= 0.0);
+                    int best_is_past = (best_dt >= 0.0);
+                    if (cand_is_past && !best_is_past)
+                    {
+                        better = 1;
+                    }
+                }
+            }
+        }
+        if (better)
         {
             best = eph;
             best_abs = adt;
+            best_dt = dt;
+            continue;
         }
     }
     return best;
@@ -866,12 +906,12 @@ utils_error_t nav_propagate_satellite(const nav_ephemeris_store_t* store, nav_sy
     const nav_ephemeris_t* eph = NULL;
     if (force_bds)
     {
-        eph = nav_find_best_by_tow_system(store, system, prn, t_week);
+        eph = nav_find_best_by_tow_system(store, system, prn, t_week, t_abs);
     }
     else
     {
         /* use explicit system */
-        eph = nav_find_best_by_tow_system(store, system, prn, t_week);
+        eph = nav_find_best_by_tow_system(store, system, prn, t_week, t_abs);
         if (0 && eph == NULL)
         {
             /* 兜底：仍尝试按 PRN 全局最近 toe */
@@ -965,3 +1005,4 @@ utils_error_t nav_compare_with_sp3(const nav_ephemeris_store_t* store, nav_syste
 
     return UTILS_ERROR_OK;
 }
+
