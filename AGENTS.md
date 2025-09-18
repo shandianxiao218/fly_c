@@ -15,44 +15,93 @@
 - 新规则：软件需求、软件详细设计、软件开发计划文档需经用户确认方可修改。
 - 新规则：完成待办清单中的任一事项后，必须同步更新 todo 文档、tracking 状态并立即提交一次 git 提交。
 
-Create local Issues/PRs: for multi‑step work, add files under tracking/issues/ and tracking/prs/ to capture scope, owner, status, and validation notes. Prefer small, verifiable slices. Work the list sequentially: complete one issue/PR at a time. When marking one done, recommend the next issue to tackle in your final message. Stay on target: if we get sidetracked, return to the previously recommended next issue before ending the run. Periodic review: every few runs, list all open items in tracking/issues and tracking/prs, prune or update anything stale or superseded. Use repo tooling: validate each issue with  gcc
-gcc build ./...,  gcc test ./..., and make health (or the quick status snippet) before marking complete. Lightweight Project Management (Agent Protocol)
+## Project Workflow (Large Tasks)
 
-Backlog structure: each issue in tracking/issues/ MUST include the header block below. PRs in tracking/prs/ SHOULD mirror it. Required (issues): Title, Status, Owner, Summary, Validation Recommended: Labels, Priority (P1–P3), DependsOn (IDs), Milestone Standard header (copy/paste): Title: <short> Status: New|In Progress|Done|Blocked Owner: <name> Labels: <comma-separated> Priority: P1|P2|P3 DependsOn: <IDs> Always track everything: any work started MUST have an issue. If you hit a bug you can’t resolve quickly, open a bug-labeled issue with repro, logs, and impact, and link it to the originating task. Working state: maintain tracking/status/overview.md with Current, Next, and Blocked. Update at the start and end of each run so recovery after interruptions is trivial. Outstanding work: when asked (or when helpful), surface a concise list of open issues ordered by DependsOn → Priority → Created, clearly marking the current Next item. Sequencing: when an issue depends on another, add DependsOn: to the issue file. The agent respects this order and will not start blocked work. Auto‑log blockers: if the agent cannot resolve something (missing access, flaky test, unclear requirement), create a blocking issue with context, attempts, logs/errors; mark the original as Blocked and link them. Resolve open issues/bugs: when asked, enumerate open issues first, confirm scope/priority, then execute from the top of the ordered list. Completion rules: only mark Done after build/tests pass and health checks succeed. Hygiene: periodically propose closing stale items and merging duplicates; upgrade Blocked to actionable by clarifying owners or details.
+-   **Automated Commits**: Automatically perform a git commit after completing each small feature, without requiring extra confirmation.
+-   **Document Change Control**: Modifications to high-level documents such as Software Requirements, Detailed Software Design, and the Software Development Plan must be confirmed by the user before being applied.
+-   **Local Task Tracking**: For multi-step complex work, create files under `tracking/issues/` and `tracking/prs/` to capture scope, owner, status, and validation notes.
+-   **Task Decomposition and Execution**:
+    -   **Incremental Slices**: Prefer to break down work into small, verifiable slices.
+    -   **Sequential Execution**: Work through the task list sequentially, completing one issue/PR at a time.
+    -   **Stay on Target**: If sidetracked or interrupted, return to the previously recommended next issue before ending the run.
+-   **Task Handoff**:
+    -   When marking a task as done, recommend the next issue to tackle in your final message.
+-   **Periodic Review**:
+    -   Every few runs, review all open items in the `tracking/` directory. Prune, update, or merge anything stale or superseded.
+-   **Completion Criteria**:
+    -   Before marking an issue as complete, it must be validated by ensuring the code compiles successfully and all tests pass.
+
+## Lightweight Project Management (Agent Protocol)
+
+-   **Backlog Structure**:
+    -   Each issue in `tracking/issues/` MUST include the standard header block. PRs in `tracking/prs/` SHOULD mirror it.
+    -   **Standard Header (Copy/Paste)**:
+        ```
+        Title: <short>
+        Status: New|In Progress|Done|Blocked
+        Owner: <name>
+        Labels: <comma-separated>
+        Priority: P1|P2|P3
+        DependsOn: <IDs>
+        ```
+
+-   **Track Everything**:
+    -   Any work started MUST have a corresponding issue.
+    -   If you encounter a bug that cannot be resolved quickly, open a new issue labeled as 'bug', document the reproduction steps, logs, and impact, and link it to the originating task.
+
+-   **Working State**:
+    -   Maintain the `Current`, `Next`, and `Blocked` status in the `tracking/status/overview.md` file.
+    -   Update this file at the start and end of each run to make recovery from interruptions trivial.
+
+-   **Reporting Outstanding Work**:
+    -   When requested, provide a concise list of open issues.
+    -   The list should be ordered by `DependsOn` → `Priority` → `Created`, and clearly mark the current 'Next' item.
+
+-   **Sequencing**:
+    -   When an issue depends on another, add a `DependsOn: <IDs>` field to its file.
+    -   The workflow respects this order and will not start blocked work.
+
+-   **Auto-log Blockers**:
+    -   If the agent cannot resolve something (e.g., missing access, flaky test, unclear requirement), it should create a new blocking issue.
+    -   This issue should include context, attempts made, and logs/errors. The original task should then be marked as 'Blocked' and linked to the new issue.
+
+-   **Resolving Open Items**:
+    -   When asked to work on open issues, first enumerate them, confirming the scope and priority.
+    -   Then, execute from the top of the ordered list.
+
+-   **Completion Rules**:
+    -   Only mark an item as 'Done' after the build succeeds, all tests pass, and health checks are successful.
+
+-   **Repository Hygiene**:
+    -   Periodically propose closing stale items and merging duplicates.
+    -   Upgrade 'Blocked' items to be actionable by clarifying owners or providing more details.
 
 ## MCP
 
 Always use context7 when I need code generation, setup or configuration steps, or library/API documentation. This means you should automatically use the Context7 MCP tools to resolve library id and get library docs without me having to explicitly ask.
 
- 
 ## Project Structure & Module Organization
 The repository combines lightweight C tooling with navigation reference data. Keep production source in `src/` (create module folders such as `src/gps/` or `src/utils/` as needed) and companion headers in `include/`. Vendor test harness lives in `Cutest/`; treat it as read-only upstream code. `data/` holds small RINEX slices, SP3 ephemerides, and CSV trajectories used by simulations; update `data/README.md` whenever files change. Process artifacts remain in `tracking/` with issues under `tracking/issues/` and run state recorded in `tracking/status/overview.md`.
 
 ## Build, Test, and Development Commands
-We rely on the system C toolchain. For quick builds run `mkdir -p build && gcc -I Cutest src/*.c Cutest/CuTest.c -o build/flyc`. Execute unit tests with `gcc -I Cutest tests/*_test.c Cutest/CuTest.c -o build/tests && build/tests`. Use `clang-format -i src/**/*.c include/**/*.h` before sending changes; configure per project `.clang-format` once introduced. If you add scripts, place them in `tools/` and update this section.
-
-- Tools
-  - Build helper tools: `make tools`
-  - Validate exported CSV: `build/validate_viz_csv <path/to/viz.csv>` → prints `OK` on success, non-zero on error.
-  - Generate API docs (requires doxygen): `make docs` → outputs to `docs/api/html/index.html` (will skip gracefully if doxygen is not installed)
+We rely on a standard C toolchain. **Build the project through the conventional compilation process and execute unit tests to verify code correctness**. Before committing, format the code using `clang-format -i src/**/*.c include/**/*.h` (if a `.clang-format` file is present in the project). If you add new scripts, place them in the `tools/` directory and update this section.
 
 ## Coding Style & Naming Conventions
-Use 4-space indentation and brace-on-next-line for functions. Keep identifiers lowercase_with_underscores, reserve ALL_CAPS for macros, and prefix static helpers with the module name (e.g., `nav_parse_epoch`). Document public functions with English Doxygen comments (`/** ... */`). Filenames stay lowercase with hyphens for docs and underscores for code.
+Use 4-space indentation and brace-on-next-line for functions. Use `lowercase_with_underscores` for identifiers, reserve `ALL_CAPS` for macros, and prefix static helper functions with the module name (e.g., `nav_parse_epoch`). **All public functions must be documented using English Doxygen-style comments (`/** ... */`)**. Use lowercase with hyphens for documentation filenames and lowercase with underscores for code filenames.
 
 ## Testing Guidelines
-Write CuTest suites in `tests/`, each file ending with `_test.c` and exposing `CuSuite*` factories. Group scenarios as `TestModule_Action` and prefer deterministic fixtures from `data/` or dedicated `tests/fixtures/`. Target baseline coverage for new logic; log the commands you ran and expected outputs in the linked issue. When failures depend on dataset changes, include the updated sample in `data/` and justify size increases.
+Write CuTest suites in the `tests/` directory, with each test file ending in `_test.c` and exposing `CuSuite*` factory functions. Group test scenarios as `TestModule_Action` and prefer using deterministic fixtures from the `data/` directory or dedicated `tests/fixtures/`. Write baseline coverage tests for new logic; log the commands you ran and the expected outputs in the linked issue. When a test failure depends on a dataset change, include the updated sample in `data/` and justify the size increase.
 
 ## Commit & Pull Request Guidelines
-- While git history is absent, align with the established prefixes: `[feat]`, `[fix]`, `[dev]`, `[cleanup]`. Summaries stay imperative (`[feat] add doppler smoothing kernel`) and reference issue IDs in the body. Pull requests should describe scope, list validation commands (e.g., `gcc ...`, `build/tests`), and attach relevant logs or screenshots. Ensure `tracking/status/overview.md` reflects the final Current/Next state before requesting review.
+-   While git history is absent, align with the established prefixes: `[feat]`, `[fix]`, `[dev]`, `[cleanup]`. Summaries stay imperative (`[feat] add doppler smoothing kernel`) and reference issue IDs in the body. Pull requests should describe scope, list validation commands (e.g., `gcc ...`, `build/tests`), and attach relevant logs or screenshots. Ensure `tracking/status/overview.md` reflects the final Current/Next state before requesting review.
 
-- Small, Atomic Changes.Prefer small, frequent commits that encompass a single logical change (e.g., one bug fix or one tiny feature). Each commit must be self-contained and leave the codebase in a working state. Therefore, always ensure all code compiles and tests pass before committing.
+-   Small, Atomic Changes. Prefer small, frequent commits that encompass a single logical change (e.g., one bug fix or one tiny feature). Each commit must be self-contained and leave the codebase in a working state. Therefore, always ensure all code compiles and tests pass before committing.
 
 ## Data & Reference Handling
 Keep shared datasets minimal, anonymized, and clearly sourced; cite origin or licensing in `data/README.md`. Do not modify PDFs under `ICD/`; add replacement docs alongside and note the version. Large captures belong in external storage with a checksum recorded here.
 
-
-- After each automatic commit, update tracking/status/overview.md with the completed work and the planned next step.
-
+-   After each automatic commit, update `tracking/status/overview.md` with the completed work and the planned next step.
+-   
 ## 仓库规则补充（统一自 tracking/rules/）
 
 ### 提交规则（Testing Gate）

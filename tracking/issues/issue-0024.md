@@ -34,3 +34,12 @@ DependsOn: issue-0022
 
 - 单测基线：`tools/run_tests.ps1` 输出 `OK (46 tests)`。
 
+
+- 2025-09-18 二次验证（合并接口后，强制BDS用负PRN；评估工具统计跳过原因）
+  - 构建： ``gcc -std=c11 -Wall -Wextra -Werror -pedantic -Iinclude src/*.c -o build/flyc`` 
+  - 单测： ``tools/run_tests.ps1`` → OK (53 tests) 
+  - 评估： ``build/nav_sp3_eval`` 
+    - Total pairs: 4676, matched: 4098, skipped: 578（全部为 NOT_FOUND，SP3 缺行或星历覆盖缺口）
+    - GPS  p95=2.811 m (N=2118), median≈1.676 m
+    - BDS  p95=2.255 m (N=1980), median≈1.276 m
+    - 结论：满足 BDS p95 小于 5 m验收项；整体 p95 达标，仍存在少量极端离群（对 ALL 的 mean/rms 影响较大），后续按时序优化 toe/换周与 RAAN 处理以进一步收敛。
