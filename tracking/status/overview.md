@@ -1,5 +1,5 @@
 Current:
-- issue-0022 利用广播星历对齐 SP3 轨道（已完成，新增 data/ 集成测试）
+- issue-0024 北斗 GEO/IGSO 传播模型修正（进行中）
 
 Next:
 - issue-0023 构建可视化数据输出
