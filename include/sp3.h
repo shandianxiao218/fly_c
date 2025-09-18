@@ -20,8 +20,7 @@ extern "C"
      * @return 成功返回 UTILS_ERROR_OK，未找到记录或输入非法时返回错误码。
      */
     utils_error_t sp3_find_position(const char* file_path, nav_system_t system, int prn,
-                                    const utils_time_point_t* target_time,
-                                    double position_ecef[3]);
+                                    const utils_time_point_t* target_time, double position_ecef[3]);
 
 #ifdef __cplusplus
 }

@@ -1,8 +1,9 @@
 Current:
-- issue-0024 BDS GEO/IGSO 误差修正（进行中）
+- issue-0024 BDS GEO/IGSO 精度修正（按计划推进中）
 
 Next:
-- issue-0024 按计划继续推进 GEO/IGSO 误差修正（<5 m 目标）
+- issue-0023 可视化/报表：时间线/3D 占位实现与验证
+- issue-0025 统一轨迹 CSV 时间字段规范（UTC 文本 vs 数值秒）
 
 Blocked:
 - None

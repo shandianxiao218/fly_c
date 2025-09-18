@@ -386,9 +386,9 @@ static double utils_time_gpst_seconds_to_utc_seconds(double gpst_seconds,
 }
 
 static utils_error_t utils_time_convert_from_gpst_seconds(double gpst_seconds,
-                                                                 utils_time_system_t system,
-                                                                 const utils_time_context_t* ctx,
-                                                                 utils_time_point_t* dst)
+                                                          utils_time_system_t system,
+                                                          const utils_time_context_t* ctx,
+                                                          utils_time_point_t* dst)
 {
     if (dst == NULL)
     {

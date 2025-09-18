@@ -1,0 +1,2 @@
+time,sat,visible,az_deg,el_deg,rx_p_dbm,quality,nav_sp3_err_m
+t,9,1,1.000,2.000,-129.9,GOOD,0.100
